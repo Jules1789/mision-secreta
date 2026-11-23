@@ -94,7 +94,11 @@ function configurarEspia() {
 }
 
 function espHoja_(nombre, columnas) {
-  var sh = hoja_(nombre);
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(nombre);
+  // Se inserta al final con posición explícita: insertSheet(nombre) sin posición falla con
+  // "No se encontró la hoja ####" cuando la última pestaña que tenías abierta ya no existe.
+  if (!sh) sh = ss.insertSheet(nombre, ss.getSheets().length);
   if (sh.getLastRow() === 0) {
     sh.appendRow(columnas);
     sh.setFrozenRows(1);
