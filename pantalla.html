@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Pantalla del espía</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🕵️%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Jost:wght@300;400;500&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/espia.css?v=1">
+  <style>
+    body { overflow: hidden; height: 100vh; }
+    .screen { display: grid; grid-template-columns: 1fr clamp(260px, 24vw, 380px); height: 100vh; }
+    .stage { position: relative; overflow: hidden; background: #0c0d11; }
+    .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; display: grid; place-items: center; }
+    .slide.on { opacity: 1; }
+    .slide .bg { position: absolute; inset: -40px; background-size: cover; background-position: center; filter: blur(40px) brightness(.45); }
+    .slide img { position: relative; max-width: 92%; max-height: 82vh; object-fit: contain; border-radius: 6px; box-shadow: 0 30px 80px -30px #000; border: 10px solid var(--paper); border-bottom-width: 54px; animation: drift 9s ease-out both; }
+    @keyframes drift { from { transform: scale(1.04) rotate(-.6deg); } to { transform: scale(1) rotate(.4deg); } }
+    .caption { position: absolute; left: 0; right: 0; bottom: 4vh; text-align: center; padding: 0 6%; }
+    .caption .who { font-family: var(--type); font-size: clamp(18px, 2vw, 30px); color: var(--gold-soft); letter-spacing: .08em; }
+    .caption .mis { font-family: var(--serif); font-style: italic; font-size: clamp(22px, 2.6vw, 40px); color: var(--on-night); margin-top: 4px; text-shadow: 0 2px 20px #000; }
+    .empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; padding: 6%; }
+    .empty h1 { font-family: var(--serif); font-weight: 500; font-size: clamp(36px, 5vw, 76px); margin: 0; }
+    .empty p { font-family: var(--type); color: var(--gold); letter-spacing: .2em; }
+    .side { background: var(--night-2); padding: 3vh 1.6vw; display: flex; flex-direction: column; gap: 2.4vh; overflow: hidden; }
+    .side .eyebrow { font-family: var(--type); color: var(--gold); letter-spacing: .22em; font-size: 12px; text-transform: uppercase; }
+    .side h2 { font-family: var(--serif); font-weight: 500; font-size: clamp(24px, 2.1vw, 36px); line-height: 1.1; margin: 4px 0 0; }
+    .qr { background: var(--paper); border-radius: 14px; padding: 14px; color: var(--ink); text-align: center; }
+    .qr svg { width: 100%; max-width: 230px; display: block; margin: 0 auto; }
+    .qr p { margin: 8px 0 0; font-family: var(--type); font-size: 15px; }
+    .stats { display: flex; gap: 10px; }
+    .stats div { flex: 1; background: var(--night-3); border-radius: 12px; padding: 10px; text-align: center; }
+    .stats b { display: block; font-family: var(--serif); font-size: 32px; color: var(--gold); line-height: 1; }
+    .stats small { font-size: 12px; color: var(--on-night-soft); text-transform: uppercase; letter-spacing: .08em; }
+    .side .board { margin: 0; padding: 0; background: none; flex: 1; min-height: 0; overflow: hidden; }
+    .reveal-flag { position: absolute; top: 3vh; left: 50%; transform: translateX(-50%) rotate(-3deg); font-family: var(--type); color: var(--red); border: 3px solid var(--red); padding: 4px 16px; border-radius: 8px; letter-spacing: .2em; font-size: 20px; background: rgba(0, 0, 0, .35); z-index: 3; }
+    .fs { position: fixed; bottom: 10px; right: 10px; opacity: 0; transition: opacity .3s; z-index: 5; }
+    body:hover .fs { opacity: .8; }
+    @media (max-width: 800px) { body { overflow: auto; height: auto; } .screen { grid-template-columns: 1fr; height: auto; } .stage { height: 70vh; } }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <section class="stage" id="stage">
+      <div class="empty" id="empty"><div><p>MISIÓN EN CURSO</p><h1>Las pruebas de los agentes aparecerán aquí</h1></div></div>
+      <div class="reveal-flag" id="revealFlag" hidden>MISIONES REVELADAS</div>
+    </section>
+    <aside class="side">
+      <div><div class="eyebrow">Cuartel general</div><h2 id="title">Misión: alto secreto</h2></div>
+      <div class="qr"><div id="qr"></div><p>Escanea y recibe tus misiones</p></div>
+      <div class="stats"><div><b id="sAgents">0</b><small>agentes</small></div><div><b id="sPhotos">0</b><small>pruebas</small></div></div>
+      <div class="board" id="board" hidden><h3>Mejores agentes</h3><ol class="rank" id="rank"></ol></div>
+    </aside>
+  </div>
+  <button class="btn ghost sm fs" id="fs">⛶ Pantalla completa</button>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="js/config.js?v=1"></script>
+  <script src="js/api.js?v=1"></script>
+  <script>
+  (function () {
+    'use strict';
+    const { call, esc, qrSvg, guestUrl, isDemo } = window.Espia;
+    const $ = (id) => document.getElementById(id);
+    let photos = [], seen = new Set(), queue = [], idx = 0, lastUrl = '';
+
+    async function poll() {
+      const r = await call('spy_feed', {}, { tries: 1 });
+      if (!r.ok) return;
+      const c = r.config || {};
+      $('title').textContent = c.spyTitle || 'Misión: alto secreto';
+      const url = guestUrl(c) + (isDemo() ? '?demo' : '');
+      if (url !== lastUrl) { $('qr').innerHTML = qrSvg(url, { margin: 1 }); lastUrl = url; }
+      $('sAgents').textContent = r.stats.agents;
+      $('sPhotos').textContent = r.stats.photos;
+      $('revealFlag').hidden = !r.reveal;
+      $('board').hidden = !(r.ranking && r.ranking.length);
+      if (r.ranking) $('rank').innerHTML = r.ranking.map((x) => '<li><span class="n">' + esc(x.name) + (x.table ? ' <small>· ' + esc(x.table) + '</small>' : '') + '</span><b>' + x.score + '</b></li>').join('');
+      // Las nuevas pasan primero; las demás siguen rotando
+      r.photos.forEach((p) => { if (!seen.has(p.id)) { seen.add(p.id); if (photos.length) queue.push(p); } });
+      const prevIds = photos.map((p) => p.id).join();
+      photos = r.photos;
+      $('empty').hidden = photos.length > 0;
+      if (!prevIds && photos.length) next();
+    }
+
+    function next() {
+      if (!photos.length) return;
+      let p = queue.shift();
+      if (p) p = photos.find((x) => x.id === p.id) || p; // datos al día (p. ej. misión revelada)
+      else { idx = (idx + 1) % Math.min(photos.length, 40); p = photos[idx]; }
+      if (!photos.some((x) => x.id === p.id)) return next();
+      const s = document.createElement('div');
+      s.className = 'slide';
+      const who = p.name ? 'Agente ' + p.name + (p.table ? ' · ' + p.table : '') : '';
+      s.innerHTML = '<div class="bg" style="background-image:url(\'' + esc(p.thumb) + '\')"></div><img src="' + esc(p.url) + '" alt="">' +
+        '<div class="caption">' + (who ? '<div class="who">' + esc(who) + '</div>' : '') + (p.mission ? '<div class="mis">«' + esc(p.mission) + '»</div>' : '') + '</div>';
+      const img = s.querySelector('img');
+      const go = () => {
+        $('stage').appendChild(s);
+        requestAnimationFrame(() => requestAnimationFrame(() => s.classList.add('on')));
+        const old = Array.from($('stage').querySelectorAll('.slide')).filter((x) => x !== s);
+        setTimeout(() => old.forEach((x) => x.remove()), 1400);
+      };
+      img.onload = go; img.onerror = () => setTimeout(next, 500);
+    }
+
+    $('fs').addEventListener('click', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); });
+    poll();
+    setInterval(poll, 15000);
+    setInterval(next, 8000);
+  })();
+  </script>
+</body>
+</html>

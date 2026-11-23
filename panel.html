@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Cuartel general</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🕵️%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Jost:wght@300;400;500&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/espia.css?v=1">
+  <link rel="stylesheet" href="css/panel.css?v=1">
+</head>
+<body>
+  <!-- Entrada -->
+  <main class="agent-app" id="login">
+    <div class="wrap">
+      <header class="brand"><div class="eyebrow">Acceso restringido</div><h1>Cuartel general</h1><div class="couple">Panel de los novios</div></header>
+      <form class="dossier" id="formLogin">
+        <span class="stamp">Solo novios</span>
+        <h2>Clave del panel</h2>
+        <p class="muted">Es la misma clave del panel de la web de la boda.</p>
+        <label class="field"><span>Clave</span><input class="input" id="pin" type="password" inputmode="numeric" autocomplete="current-password" required></label>
+        <label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" id="remember"> Recordarme en este dispositivo</label>
+        <p class="err" id="errLogin"></p>
+        <button class="btn dark block">Entrar</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- Panel -->
+  <div class="hq" id="hq" hidden>
+    <header class="hq-top">
+      <div><span class="eyebrow">Cuartel general</span><h1 id="hqTitle">Misión: alto secreto</h1></div>
+      <div class="hq-links">
+        <a class="btn ghost sm" id="lnkGuest" target="_blank" rel="noopener">Página del invitado ↗</a>
+        <a class="btn ghost sm" id="lnkScreen" target="_blank" rel="noopener">Pantalla en vivo ↗</a>
+        <button class="btn ghost sm" id="btnReload">↻ Actualizar</button>
+        <button class="btn ghost sm" id="btnOut">Salir</button>
+      </div>
+    </header>
+    <nav class="tabs" id="tabs" role="tablist">
+      <button data-tab="resumen" class="on">Resumen</button>
+      <button data-tab="fotos">Fotos</button>
+      <button data-tab="misiones">Misiones</button>
+      <button data-tab="agentes">Agentes</button>
+      <button data-tab="ajustes">Ajustes</button>
+      <button data-tab="imprimir">Imprimir QR</button>
+    </nav>
+
+    <section class="tab" id="t-resumen">
+      <div class="switches">
+        <button class="switch" id="swOpen"><b></b><span>Entrega de pruebas</span><small></small></button>
+        <button class="switch" id="swReveal"><b></b><span>Revelar misiones</span><small></small></button>
+      </div>
+      <div class="kpis" id="kpis"></div>
+      <div class="two">
+        <div class="card"><h3>Ranking</h3><ol class="rank light" id="rankFull"></ol><p class="muted" id="rankEmpty">Aún no hay pruebas.</p></div>
+        <div class="card"><h3>Últimas pruebas</h3><div class="grid sm" id="lastPhotos"></div><p class="muted" id="lastEmpty">Aún no hay fotos.</p>
+          <p style="margin-top:14px"><a class="btn sm dark" id="lnkFolder" target="_blank" rel="noopener" hidden>📁 Abrir carpeta en Google Drive</a></p></div>
+      </div>
+    </section>
+
+    <section class="tab" id="t-fotos" hidden>
+      <div class="toolbar">
+        <select class="input sm" id="fFilter"><option value="">Todas</option><option value="ok">Visibles</option><option value="oculta">Ocultas en pantalla</option><option value="rechazada">Rechazadas</option></select>
+        <select class="input sm" id="fMission"><option value="">Todas las misiones</option></select>
+        <span class="muted" id="fCount"></span>
+      </div>
+      <p class="muted small">“Ocultar” la quita de la pantalla en vivo pero sigue contando puntos. “Rechazar” no cuenta puntos (p. ej. si no cumple la misión).</p>
+      <div class="grid" id="photos"></div>
+    </section>
+
+    <section class="tab" id="t-misiones" hidden>
+      <div class="toolbar">
+        <button class="btn sm" id="btnAddM">＋ Agregar misión</button>
+        <button class="btn sm dark" id="btnSaveM" disabled>Guardar cambios</button>
+        <span class="muted small" id="mCount"></span>
+      </div>
+      <p class="muted small">Cada agente recibe misiones mezclando categorías, y se evita repetirlas entre compañeros de mesa. Si desactivas una, ya no se reparte a nuevos agentes (quien ya la tiene la conserva).</p>
+      <div class="mlist" id="mlist"></div>
+    </section>
+
+    <section class="tab" id="t-agentes" hidden>
+      <div class="toolbar"><input class="input sm" id="aSearch" placeholder="Buscar nombre o mesa"><span class="muted" id="aCount"></span></div>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th>Agente</th><th>Mesa</th><th>Misiones</th><th>Puntos</th><th></th></tr></thead><tbody id="agents"></tbody></table></div>
+    </section>
+
+    <section class="tab" id="t-ajustes" hidden>
+      <form class="card settings" id="formCfg">
+        <label class="field"><span>Título del juego</span><input class="input" name="spyTitle"></label>
+        <label class="field"><span>Mensaje de bienvenida para los agentes</span><textarea class="input" rows="3" name="spyIntro"></textarea></label>
+        <label class="field"><span>Premio / mensaje final</span><textarea class="input" rows="2" name="spyPrize"></textarea></label>
+        <div class="row3">
+          <label class="field"><span>Misiones por agente</span><input class="input" type="number" min="1" max="10" name="spyPerAgent"></label>
+          <label class="field"><span>Bono por completar todas</span><input class="input" type="number" min="0" max="200" name="spyBonus"></label>
+        </div>
+        <label class="check"><input type="checkbox" name="spyShowRanking"> Mostrar el ranking a los invitados y en la pantalla</label>
+        <label class="check"><input type="checkbox" name="spyShowNames"> Mostrar el nombre del agente en la pantalla en vivo</label>
+        <label class="check"><input type="checkbox" name="spyWalkins"> Dejar jugar a quien no aparezca en la lista (entra con su nombre)</label>
+        <label class="field"><span>Dirección pública de la página del invitado (para el QR)</span><input class="input" name="spyUrl" placeholder="Se usa la de esta página si lo dejas vacío"></label>
+        <p class="err" id="errCfg"></p>
+        <button class="btn dark">Guardar ajustes</button>
+      </form>
+    </section>
+
+    <section class="tab" id="t-imprimir" hidden>
+      <div class="card">
+        <h3>Tarjetas y carteles con QR</h3>
+        <p class="muted">Al escanear, cada invitado recibe sus propias misiones en el celular (sin descargar nada). Pon una tarjeta bajo cada plato o un cartel por mesa.</p>
+        <div class="row3">
+          <label class="field"><span>Formato</span><select class="input" id="pFormat"><option value="cards">Tarjetas (4 por hoja)</option><option value="tent">Cartel de mesa (1 por hoja)</option></select></label>
+          <label class="field"><span>Cuántas</span><input class="input" type="number" id="pCount" min="1" max="300" value="8"></label>
+          <label class="field"><span>Texto</span><select class="input" id="pText"><option value="0">Misión: alto secreto</option><option value="1">Misión: confidencial</option></select></label>
+        </div>
+        <button class="btn dark" id="btnPrint">🖨️ Imprimir</button>
+        <p class="muted small">QR hacia: <span id="pUrl"></span></p>
+      </div>
+      <div class="print-preview" id="printArea"></div>
+    </section>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="lightbox" id="lightbox" hidden><button class="x" aria-label="Cerrar">×</button><div><img alt=""><div class="cap"></div></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <script src="js/config.js?v=1"></script>
+  <script src="js/api.js?v=1"></script>
+  <script src="js/panel.js?v=1"></script>
+</body>
+</html>
