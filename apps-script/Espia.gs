@@ -79,30 +79,38 @@ var ESP_EJEMPLOS = [
 /* ------------------------------------------------------------------ */
 
 function configurarEspia() {
-  var m = espHoja_(ESP_MISIONES, ESP_COL_MISIONES);
-  if (m.getLastRow() < 2) {
-    var filas = ESP_EJEMPLOS.map(function (e, i) { return ['m' + (i + 1), e[0], e[1], e[2], 'si']; });
-    m.getRange(2, 1, filas.length, 5).setValues(filas);
-  }
+  // Los ajustes no se escriben aquí: si faltan, el juego usa ESP_CONFIG_INICIAL y el panel los guarda.
+  espHoja_(ESP_MISIONES, ESP_COL_MISIONES);
   espHoja_(ESP_AGENTES, ESP_COL_AGENTES);
   espHoja_(ESP_FOTOS, ESP_COL_FOTOS);
-  var cfg = leerConfig_(), faltan = {};
-  Object.keys(ESP_CONFIG_INICIAL).forEach(function (k) { if (cfg[k] === undefined) faltan[k] = ESP_CONFIG_INICIAL[k]; });
-  if (Object.keys(faltan).length) guardarConfig_(faltan);
   try { espCarpeta_(); } catch (e) { Logger.log('Drive no disponible por ahora: ' + e); }
-  SpreadsheetApp.getActive().toast('¡El invitado espía está listo! Ahora: Implementar → Gestionar → ✏️ → Nueva versión.');
+  Logger.log('¡El invitado espía está listo! Ahora: Implementar → Gestionar implementaciones → ✏️ → Nueva versión.');
+}
+
+// Abre la hoja "en limpio" por su ID. Desde el editor, getActive() recuerda la última pestaña
+// que tenías abierta; si esa pestaña ya no existe, Google responde "No se encontró la hoja ####".
+var ESP_LIBRO = null;
+function espLibro_() {
+  if (ESP_LIBRO) return ESP_LIBRO;
+  var activo = SpreadsheetApp.getActive();
+  try { ESP_LIBRO = SpreadsheetApp.openById(activo.getId()); } catch (e) { ESP_LIBRO = activo; }
+  return ESP_LIBRO;
 }
 
 function espHoja_(nombre, columnas) {
-  var ss = SpreadsheetApp.getActive();
-  var sh = ss.getSheetByName(nombre);
-  // Se inserta al final con posición explícita: insertSheet(nombre) sin posición falla con
-  // "No se encontró la hoja ####" cuando la última pestaña que tenías abierta ya no existe.
+  var ss = espLibro_();
+  var sh = null;
+  ss.getSheets().forEach(function (s) { if (!sh && s.getName() === nombre) sh = s; });
   if (!sh) sh = ss.insertSheet(nombre, ss.getSheets().length);
   if (sh.getLastRow() === 0) {
     sh.appendRow(columnas);
     sh.setFrozenRows(1);
     sh.getRange(1, 1, 1, columnas.length).setFontWeight('bold').setBackground('#f3ead9');
+    // Pestaña de misiones nueva: arranca con las 28 de ejemplo
+    if (nombre === ESP_MISIONES) {
+      var filas = ESP_EJEMPLOS.map(function (e, i) { return ['m' + (i + 1), e[0], e[1], String(e[2]), 'si']; });
+      sh.getRange(2, 1, filas.length, 5).setNumberFormat('@').setValues(filas);
+    }
   }
   return sh;
 }
