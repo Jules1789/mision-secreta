@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Jost:wght@300;400;500&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/espia.css?v=1">
+  <link rel="stylesheet" href="css/espia.css?v=6">
 </head>
 <body>
   <div class="loading-screen" id="loading"><div><div class="spin"></div><div class="type">CONECTANDO CON EL CUARTEL GENERAL…</div></div></div>
@@ -19,15 +19,14 @@
   <main class="agent-app">
     <div class="wrap">
       <header class="brand">
-        <div class="eyebrow">Expediente confidencial</div>
         <h1 id="title">Misión: alto secreto</h1>
-        <div class="couple" id="couple"></div>
+        <p class="couple"><span class="type">Expediente confidencial</span><span id="couple"></span></p>
       </header>
 
       <!-- Paso 1: celular -->
       <section class="dossier" id="stepPhone" hidden>
-        <span class="stamp">Clasificado</span>
         <h2>Identifícate, agente</h2>
+        <span class="stamp" aria-hidden="true">Clasificado</span>
         <p id="intro" class="muted"></p>
         <form id="formPhone" autocomplete="on">
           <label class="field"><span>Tu celular (el de tu invitación)</span>
@@ -36,13 +35,14 @@
           <p class="err" id="errPhone"></p>
           <button class="btn dark block" id="btnPhone">Recibir mis misiones</button>
         </form>
-        <p style="margin-top:16px;font-size:14px" class="muted">¿Tu celular no está en la invitación? <a href="#" id="toName">Búscame por nombre</a></p>
+        <p class="muted aside">¿Tu celular no está en la invitación? <a href="#" id="toName">Búscame por nombre</a></p>
+        <p class="aside"><button type="button" class="linkish" data-howto>¿Cómo se juega?</button></p>
       </section>
 
       <!-- Paso 1b: nombre -->
       <section class="dossier" id="stepName" hidden>
-        <span class="stamp">Clasificado</span>
         <h2>Búscate por nombre</h2>
+        <span class="stamp" aria-hidden="true">Clasificado</span>
         <p class="muted">Escríbelo como venía en tu invitación.</p>
         <form id="formName">
           <label class="field"><span>Nombre y apellido</span>
@@ -56,13 +56,13 @@
           <label class="field"><span>Tu mesa (opcional)</span><input class="input" id="walkTable" placeholder="Ej. Mesa 7"></label>
           <button class="btn block" id="btnWalkin">Entrar como agente invitado</button>
         </div>
-        <p style="margin-top:14px;font-size:14px"><a href="#" id="toPhone">← Volver al celular</a></p>
+        <p class="aside"><a href="#" id="toPhone">← Volver al celular</a></p>
       </section>
 
       <!-- Paso 2: quién eres -->
       <section class="dossier" id="stepWho" hidden>
-        <span class="stamp">Clasificado</span>
         <h2 id="whoTitle">¿Quién eres?</h2>
+        <span class="stamp" aria-hidden="true">Clasificado</span>
         <p class="muted">Cada integrante recibe sus propias misiones. Elige tu nombre.</p>
         <div class="members" id="members"></div>
         <div id="nameMissing" hidden>
@@ -70,7 +70,25 @@
           <button class="btn dark block" id="btnMember">Continuar</button>
         </div>
         <p class="err" id="errWho"></p>
-        <p style="margin-top:10px;font-size:14px"><a href="#" id="whoBack">← No soy de esta invitación</a></p>
+        <p class="aside"><a href="#" id="whoBack">← No soy de esta invitación</a></p>
+      </section>
+
+      <!-- Paso 2b: identidad secreta (alias y avatar) -->
+      <section class="identity" id="stepId" hidden aria-labelledby="idTitle">
+        <h2 id="idTitle">Tu identidad secreta</h2>
+        <p class="id-lead">Así te verán en la pantalla del salón. Nadie sabrá que eres tú.</p>
+        <label class="field id-alias"><span>Tu alias de agente</span>
+          <span class="alias-row">
+            <input class="input" id="alias" maxlength="28" autocomplete="off" autocapitalize="words" spellcheck="false">
+            <button type="button" class="btn dice" id="btnDice" aria-label="Sugerir otro alias">🎲</button>
+          </span>
+        </label>
+        <p class="id-sub">Tu disfraz</p>
+        <div class="id-editor" id="idEditor"></div>
+        <p class="id-selfie" id="idSelfie" role="status" hidden></p>
+        <p class="err" id="errId" role="alert"></p>
+        <button class="btn block" id="btnIdSave">Entrar al juego</button>
+        <p class="aside" id="idCancelWrap" hidden><button type="button" class="linkish" id="btnIdCancel">← Volver a mis misiones</button></p>
       </section>
 
       <!-- Paso 3: misiones -->
@@ -78,8 +96,18 @@
         <div class="notice gold" id="welcome" hidden></div>
         <div class="notice" id="closed" hidden>🔒 El cuartel general ya cerró la entrega de pruebas. ¡Gracias, agente!</div>
         <div class="hud">
-          <div class="who"><span id="agentName"></span><small id="agentTable"></small></div>
-          <div class="score"><b id="score">0</b><small>puntos</small></div>
+          <div class="hud-av" id="hudAv" aria-hidden="true"></div>
+          <div class="who">
+            <h2 id="agentAlias"></h2>
+            <small id="agentName"></small>
+            <small id="agentTable"></small>
+          </div>
+          <div class="score"><b id="score">0</b><small>puntos</small><small class="pend" id="pending" hidden></small></div>
+        </div>
+        <p class="selfie-chip" id="selfieChip" hidden></p>
+        <div class="hud-tools">
+          <button type="button" class="btn ghost sm" id="btnIdentity">✎ Mi identidad</button>
+          <button type="button" class="btn ghost sm" data-howto>¿Cómo se juega?</button>
         </div>
         <div class="progress"><i id="bar"></i></div>
         <div class="secret-bar">
@@ -87,9 +115,9 @@
           <button class="btn ghost sm" id="btnHide" aria-pressed="false">🙈 Ocultar</button>
         </div>
         <div class="missions" id="missions"></div>
-        <p class="muted" style="color:var(--on-night-soft);font-size:14px;margin-top:16px" id="prize"></p>
+        <p class="prize" id="prize"></p>
         <div class="board" id="board" hidden>
-          <h3>Mejores agentes</h3>
+          <h2>Mejores agentes</h2>
           <ol class="rank" id="rank"></ol>
         </div>
       </section>
@@ -104,10 +132,33 @@
   <input type="file" id="fileCam" accept="image/*" capture="environment" hidden>
   <input type="file" id="fileGal" accept="image/*" hidden>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="lightbox" id="lightbox" hidden><button class="x" aria-label="Cerrar">×</button><div><img alt=""><div class="cap"></div></div></div>
+  <div class="lightbox" id="lightbox" hidden><button class="x" aria-label="Cerrar">×</button><div><div class="lb-img"></div><div class="cap"></div></div></div>
+
+  <dialog class="howto" id="howto" aria-labelledby="howTitle">
+    <form method="dialog">
+      <button class="howto-x" aria-label="Cerrar">×</button>
+      <h2 id="howTitle">¿Cómo se juega?</h2>
+      <ol>
+        <li>Recibes <b>misiones secretas</b>: son solo tuyas.</li>
+        <li>Nadie de tu mesa debe saberlas. Si alguien se asoma, toca <b>Ocultar</b>.</li>
+        <li>Cumple la misión, toma la foto y <b>súbela aquí</b>.</li>
+        <li>Un teniente revisa cada prueba antes de que salga en la pantalla.</li>
+        <li>Cada misión cuenta <b>una vez</b>: puedes subir más fotos, pero suma solo una.</li>
+        <li>Las misiones <b>legendarias</b> valen doble o triple y no le tocan a todos.</li>
+        <li>No tomes fotos que humillen o incomoden a alguien.</li>
+        <li>El juego empieza en el rompehielos y termina cuando el cuartel general lo cierre.</li>
+      </ol>
+      <p class="howto-states">Junto a cada foto verás su estado: <span class="chip st-pendiente">En revisión</span> <span class="chip st-ok">En pantalla</span> <span class="chip st-privada">Válida 🔒</span> <span class="chip st-rechazada">Rechazada</span>. «Válida 🔒» suma puntos pero no sale en la pantalla.</p>
+      <button class="btn dark block">Entendido</button>
+    </form>
+  </dialog>
 
   <script src="js/config.js?v=1"></script>
-  <script src="js/api.js?v=1"></script>
-  <script src="js/agente.js?v=1"></script>
+  <script src="js/reglas.js?v=5"></script>
+  <script src="js/api.js?v=10"></script>
+  <script src="js/avatar.js?v=3"></script>
+  <script src="js/briefing.js?v=2"></script>
+  <script src="js/identidad.js?v=2"></script>
+  <script src="js/agente.js?v=4"></script>
 </body>
 </html>

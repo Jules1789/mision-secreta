@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Teniente del espía</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🕵️%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Jost:wght@300;400;500&family=Special+Elite&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/espia.css?v=6">
+</head>
+<body class="lt-app">
+  <div class="loading-screen" id="loading"><div><div class="spin"></div><div class="type">CARGANDO…</div></div></div>
+
+  <main class="lt-wrap">
+    <section id="vLogin" hidden>
+      <div class="brand"><h1>Teniente: revisión de pruebas</h1></div>
+      <div class="dossier">
+        <h2>Clave de teniente</h2>
+        <p class="muted">La clave te la dieron los novios y es solo para ti.</p>
+        <form id="fLogin" autocomplete="off">
+          <label class="field"><span>Clave</span><input class="input" id="inKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></label>
+          <p class="err" id="errLogin" role="alert"></p>
+          <button class="btn dark block lt-big" type="submit" id="btnLogin">Entrar</button>
+        </form>
+      </div>
+    </section>
+
+    <section id="vApp" hidden>
+      <header class="lt-top">
+        <div class="lt-count" aria-live="polite"><b id="cnt">0</b><small id="cntLbl">pendientes</small></div>
+        <nav class="lt-tabs" role="tablist">
+          <button role="tab" id="tabRev" aria-selected="true" aria-controls="paneRev">Revisar</button>
+          <button role="tab" id="tabIns" aria-selected="false" aria-controls="paneIns">Instrucciones</button>
+          <button id="btnOut" class="lt-out">Salir</button>
+        </nav>
+      </header>
+
+      <div id="paneRev" role="tabpanel">
+        <div id="empty" class="lt-empty" hidden><span class="type">✓</span><p>Sin pruebas pendientes. Buen trabajo, teniente.</p></div>
+        <article id="card" hidden>
+          <div class="lt-photo"><img id="photo" alt="Prueba enviada por un agente" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="></div>
+          <div class="lt-info">
+            <span class="lt-badge" id="badge" hidden></span>
+            <p class="lt-mission" id="mission"></p>
+            <p class="lt-who"><b id="alias"></b><span id="table"></span></p>
+          </div>
+          <div class="lt-actions" id="actMision">
+            <button class="btn lt-big lt-ok" data-s="ok">✓ Aprobar</button>
+            <button class="btn lt-big lt-priv" data-s="privada">🔒 Válida, sin proyectar</button>
+            <button class="btn lt-big lt-no" data-s="rechazada">✕ Rechazar</button>
+          </div>
+          <div class="lt-actions" id="actAvatar" hidden>
+            <button class="btn lt-big lt-ok" data-s="ok">✓ Aprobar selfie</button>
+            <button class="btn lt-big lt-no" data-s="rechazada">✕ Rechazar selfie</button>
+            <button class="lt-link" id="btnAlias">Cambiar alias por uno al azar</button>
+          </div>
+        </article>
+        <button class="btn ghost lt-big lt-undo" id="btnUndo" hidden>↶ Deshacer</button>
+      </div>
+
+      <div id="paneIns" role="tabpanel" hidden>
+        <div class="dossier lt-ins">
+          <h2>Instrucciones para tenientes</h2>
+          <ul>
+            <li>Tu trabajo: decidir qué pruebas salen en la pantalla del salón.</li>
+            <li><b>✓ Aprobar:</b> la foto cumple la misión y se puede ver frente a toda la familia.</li>
+            <li><b>🔒 Válida, sin proyectar:</b> cumple la misión pero puede exhibir a alguien (vómito, drogas, alguien en una situación delicada). Cuenta puntos y no sale en pantalla.</li>
+            <li><b>✕ Rechazar:</b> no cumple la misión, está borrosa o es de otra cosa. No cuenta.</li>
+            <li>Ante la duda, 🔒. Nadie debe salir avergonzado en la pantalla.</li>
+            <li>Revisa cada 10–15 minutos; el contador te dice cuántas esperan.</li>
+            <li>Si un alias es ofensivo, cámbialo por uno al azar.</li>
+            <li>No compartas tu clave.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="js/config.js?v=1"></script>
+  <script src="js/reglas.js?v=5"></script>
+  <script src="js/api.js?v=10"></script>
+  <script src="js/teniente.js?v=4"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@
 
   async function call(action, data, opts) {
     data = Object.assign({ action }, data || {});
-    if (isDemo()) { await sleep(250); return Demo.handle(data); }
+    if (isDemo()) { Demo.R = await Reglas.cargar(); await sleep(250); return Demo.handle(data); }
     const url = window.ESPIA_CONFIG.API_URL;
     const tries = (opts && opts.tries) || 3;
     let last;
@@ -68,42 +68,12 @@
   /* ---------------------------------------------------------------- */
   /*  Modo demostración: imita al servidor dentro de este navegador     */
   /* ---------------------------------------------------------------- */
-  const EJEMPLOS = [
-    ['Emoción', 'Una lágrima que alguien intenta disimular durante la ceremonia.', 15],
-    ['Emoción', 'El abrazo más largo del día (cronómetro mental).', 15],
-    ['Emoción', 'La cara de los papás en el momento del «sí, acepto».', 20],
-    ['Emoción', 'Alguien mirando a su pareja como si fuera el primer día.', 15],
-    ['Emoción', 'Las manos entrelazadas de una pareja con más de 30 años de casados.', 15],
-    ['Emoción', 'El brindis que le haga un nudo en la garganta a media sala.', 15],
-    ['Emoción', 'El primer momento en que los novios se quedan solos y respiran.', 20],
-    ['Divertido', 'El paso de baile más arriesgado de la noche.', 10],
-    ['Divertido', 'Alguien cantando con los ojos cerrados como si fuera su concierto.', 10],
-    ['Divertido', 'La primera corbata amarrada en la cabeza.', 10],
-    ['Divertido', 'Una selfie con el invitado de tu mesa al que menos conoces.', 10],
-    ['Divertido', 'Alguien repitiendo postre convencido de que nadie lo ve.', 15],
-    ['Divertido', 'El bostezo mejor disimulado de la ceremonia.', 15],
-    ['Divertido', 'Un grupo intentando tomarse una selfie… y fracasando.', 10],
-    ['Detalle', 'El ramo desde un ángulo que un fotógrafo jamás probaría.', 10],
-    ['Detalle', 'Los zapatos de la novia cuando ya se los cambió por unos cómodos.', 15],
-    ['Detalle', 'El pastel intacto, un minuto antes del primer corte.', 15],
-    ['Detalle', 'El detalle de decoración en el que casi nadie se ha fijado.', 10],
-    ['Detalle', 'Los anillos en un momento en que nadie los está mirando.', 15],
-    ['Detalle', 'El menú de la cena junto a una copa a medio brindar.', 10],
-    ['Detalle', 'El rincón más bonito del lugar, sin gente.', 10],
-    ['Familia', 'Tres generaciones de la misma familia en una sola foto.', 15],
-    ['Familia', 'La abuela bailando (o negándose a bailar con estilo).', 15],
-    ['Familia', 'El primo pequeño vestido de grande por primera vez.', 10],
-    ['Familia', 'Los hermanos de los novios en plena conspiración.', 15],
-    ['Familia', 'Una foto con el pariente que vino desde más lejos.', 10],
-    ['Familia', 'El niño o la niña que se adueñó de la pista de baile.', 10],
-    ['Familia', 'Los papás de ambos novios brindando juntos.', 15]
-  ];
   const CFG0 = {
-    spyOpen: 'si', spyReveal: 'no', spyPerAgent: '5', spyShowRanking: 'si', spyShowNames: 'si', spyWalkins: 'si', spyBonus: '20',
+    spyOpen: 'si', spyReveal: 'no', spyPerAgent: '5', spyShowRanking: 'si', spyShowNames: 'si', spyWalkins: 'si', spyBonus: '20', spyLegendRate: '0.3', spyPointsMode: 'instante',
     spyTitle: 'Misión: alto secreto',
     spyIntro: 'Agente: tú, sí, tú. Nadie puede conocer tus misiones. Cúmplelas sin que te cachen y sube aquí tus pruebas.',
     spyPrize: 'El cuartel general (los novios) sabrá recompensar al mejor agente.',
-    spyUrl: '', name1: 'Novio', name2: 'Novia', hashtag: '#NuestraBoda'
+    spyUrl: '', spyIntroPhotos: '', spyIntroAt: '', spyTenienteKey: '0000', name1: 'Novio', name2: 'Novia', hashtag: '#NuestraBoda'
   };
   // Invitados ficticios para probar: celular 5512345678 (familia) o 5587654321 (pareja)
   const GUESTS = [
@@ -119,56 +89,71 @@
     load() {
       let s = null;
       try { s = JSON.parse(localStorage.getItem('espia-demo') || 'null'); } catch (e) {}
-      if (!s) s = { config: Object.assign({}, CFG0), missions: EJEMPLOS.map((e, i) => ({ id: 'm' + (i + 1), cat: e[0], text: e[1], pts: e[2], active: true })), agents: [], photos: [] };
+      if (!s) s = { config: Object.assign({}, CFG0), missions: this.R.espEjemplosMisiones_(), agents: [], photos: [] };
+      if (!('spyTenienteKey' in s.config)) s.config.spyTenienteKey = CFG0.spyTenienteKey; // demos guardadas antes de esta clave
+      if (!('spyIntroPhotos' in s.config)) { s.config.spyIntroPhotos = ''; s.config.spyIntroAt = ''; }
+      if (!s.introData) s.introData = {};
+      this._intro = s.introData; // fotos de la intro (en la demo cada "archivo de Drive" es su propio dato)
       return s;
     },
+    // Ajustes públicos: la clave de teniente solo la ve el panel de los novios (spy_admin_*).
+    pub(cfg) {
+      const c = Object.assign({}, cfg); delete c.spyTenienteKey;
+      c.spyIntroPhotos = this.R.espIntroLista_(c.spyIntroPhotos).map((id) => (this._intro || {})[id]).filter(Boolean);
+      return c;
+    },
     save(s) { try { localStorage.setItem('espia-demo', JSON.stringify(s)); } catch (e) { /* demo sin espacio: no pasa nada */ } },
+    // Las reglas de puntos son las mismas de Espia.gs (js/reglas.js); aquí solo se muestra a quien ya subió fotos.
     ranking(s) {
-      const pts = {}; s.missions.forEach((m) => { pts[m.id] = m.pts; });
-      const bono = parseInt(s.config.spyBonus, 10) || 0;
-      return s.agents.map((a) => {
-        const fs = s.photos.filter((f) => f.agent === a.id && f.status !== 'rechazada');
-        const done = new Set(fs.map((f) => f.mission));
-        const hechas = a.missions.filter((m) => done.has(m)).length;
-        let score = 0; done.forEach((m) => { score += pts[m] || 0; });
-        const complete = a.missions.length > 0 && hechas >= a.missions.length;
-        return { agent: a.id, name: firstName(a.name), fullName: a.name, table: a.table, score: score + (complete ? bono : 0), done: hechas, total: a.missions.length, photos: fs.length, complete };
-      }).filter((r) => r.photos > 0).sort((x, y) => y.score - x.score || y.done - x.done);
+      return this.R.espRankingPuro_(s.photos, s.missions, s.agents, s.config).filter((r) => r.photos > 0);
     },
+    // El reparto es el mismo de Espia.gs (espAsignarPuro_); solo cambia de dónde sale la probabilidad de legendaria.
     assign(s, table, n) {
-      const act = s.missions.filter((m) => m.active);
-      const enMesa = {}, total = {};
-      s.agents.forEach((a) => a.missions.forEach((id) => { total[id] = (total[id] || 0) + 1; if (table && a.table === table) enMesa[id] = (enMesa[id] || 0) + 1; }));
-      const rnd = {}; act.forEach((m) => { rnd[m.id] = Math.random(); });
-      const cost = (m) => (enMesa[m.id] || 0) * 1000 + (total[m.id] || 0) + rnd[m.id];
-      const byCat = {}; act.forEach((m) => { (byCat[m.cat] = byCat[m.cat] || []).push(m); });
-      Object.values(byCat).forEach((l) => l.sort((a, b) => cost(a) - cost(b)));
-      const cats = Object.keys(byCat).sort(() => Math.random() - 0.5);
-      const out = [];
-      while (out.length < n && cats.some((c) => byCat[c].length)) cats.forEach((c) => { if (out.length < n && byCat[c].length) out.push(byCat[c].shift().id); });
-      return out;
+      const tasa = parseFloat(s.config.spyLegendRate);
+      return this.R.espAsignarPuro_(s.agents, s.missions, table, n, isNaN(tasa) ? 0.3 : tasa, Math.random);
     },
+    // Alias de todos los agentes menos el indicado
+    aliases(s, exceptoId) { return s.agents.filter((x) => x.id !== exceptoId && x.alias).map((x) => x.alias); },
     state(s, a) {
       const rk = this.ranking(s);
       const me = rk.find((r) => r.agent === a.id);
       const res = {
-        ok: true, config: s.config,
-        agent: { id: a.id, token: a.token, name: a.name, table: a.table, score: me ? me.score : 0, place: me ? rk.indexOf(me) + 1 : 0, agents: rk.length },
+        ok: true, config: this.pub(s.config),
+        agent: { id: a.id, token: a.token, name: a.name, table: a.table, alias: a.alias || '', avatar: a.avatar || null, needsProfile: !a.alias, score: me ? me.score : 0, pending: me ? me.pending : 0, place: me ? rk.indexOf(me) + 1 : 0, agents: rk.length },
         missions: a.missions.map((id) => {
-          const m = s.missions.find((x) => x.id === id) || { id, cat: '', text: '(misión retirada)', pts: 0 };
+          const m = s.missions.find((x) => x.id === id) || { id, cat: '', text: '(misión retirada)', pts: 0, mult: 1, when: '' };
           const fs = s.photos.filter((f) => f.agent === a.id && f.mission === id);
-          return { id, cat: m.cat, text: m.text, pts: m.pts, photos: fs.map((f) => ({ id: f.id, url: f.data, status: f.status })), done: fs.some((f) => f.status !== 'rechazada') };
+          return { id, cat: m.cat, text: m.text, pts: this.R.espPtsMision_(m), mult: m.mult || 1, when: m.when || '', photos: fs.map((f) => ({ id: f.id, url: f.data, status: this.R.espEstadoNorm_(f.status) })), done: fs.some((f) => this.R.espEstadoNorm_(f.status) !== 'rechazada') };
         })
       };
-      if (si(s.config.spyShowRanking) || si(s.config.spyReveal)) res.ranking = rk.slice(0, 10).map((r) => ({ name: r.name, table: r.table, score: r.score, done: r.done, total: r.total, me: r.agent === a.id }));
+      if (!a.alias) res.agent.suggestedAlias = this.R.espAliasAzar_(this.aliases(s, a.id), Math.random);
+      if (si(s.config.spyShowRanking) || si(s.config.spyReveal)) {
+        // Mismo filtro que el servidor (espRankingPublico_ + espRankingInvitado_); aquí la selfie aprobada viaja como su propio dato.
+        const data = {}; s.photos.forEach((f) => { data[f.id] = f.data; });
+        res.ranking = this.R.espRankingInvitado_(this.R.espRankingPublico_(rk).slice(0, 10), s.agents, a.id, s.config, (f) => data[f] || '');
+      }
       return res;
+    },
+    // Una sola decisión para el teniente y para el panel: estado, quién decidió y estado del avatar si es la selfie.
+    decidir(s, ids, status, quien) {
+      const R = this.R, est = R.espEstadoDecision_(status);
+      const hecho = ids.reduce((fs, id) => R.espDecidirPuro_(fs, id, est), s.photos);
+      hecho.forEach((f, i) => {
+        if (f === s.photos[i]) return;
+        s.photos[i] = Object.assign(f, { decided: quien + ' ' + new Date().toISOString() });
+        const a = f.mission === '_avatar' && s.agents.find((x) => x.id === f.agent);
+        const nuevo = a && R.espAvatarConEstado_(a.avatar, f.id, est);
+        if (nuevo) a.avatar = nuevo;
+      });
     },
     admin(s) {
       const rk = this.ranking(s); const by = {}; rk.forEach((r) => { by[r.agent] = r; });
       return {
-        ok: true, config: s.config, folderUrl: '', missions: s.missions,
+        ok: true, config: s.config, folderUrl: '', missions: s.missions, suggested: this.R.espEjemplosMisiones_(),
+        intro: this.R.espIntroLista_(s.config.spyIntroPhotos).map((id) => ({ id, url: s.introData[id] || '' })),
         agents: s.agents.map((a) => Object.assign({}, a, { token: undefined, score: (by[a.id] || {}).score || 0, done: (by[a.id] || {}).done || 0, photos: (by[a.id] || {}).photos || 0 })),
-        photos: s.photos.slice().reverse().map((f) => Object.assign({}, f, { thumb: f.data, url: f.data, drive: '', data: undefined })),
+        pending: this.R.espPendientesPanel_(s.photos.map((f) => Object.assign({}, f, { file: f.id })), s.agents),
+        photos: s.photos.slice().reverse().map((f) => Object.assign({}, f, { status: this.R.espEstadoNorm_(f.status), thumb: f.data, url: f.data, drive: '', data: undefined })),
         ranking: rk
       };
     },
@@ -181,8 +166,8 @@
         case 'spy_lookup': {
           const t = tel(p.phone), n = norm(p.name);
           const g = GUESTS.find((x) => (t && x.phone === t) || (n && x.members.some((m) => norm(m) === n)));
-          if (!g) return { ok: true, guest: null, walkins: si(cfg.spyWalkins), config: cfg };
-          return { ok: true, config: cfg, guest: { id: g.id, label: g.label, members: g.members.map((m, i) => ({ i, name: isPh(m) ? '' : m, placeholder: m, joined: s.agents.some((a) => a.id === g.id + '#' + i) })) } };
+          if (!g) return { ok: true, guest: null, walkins: si(cfg.spyWalkins), config: this.pub(cfg) };
+          return { ok: true, config: this.pub(cfg), guest: { id: g.id, label: g.label, members: g.members.map((m, i) => ({ i, name: isPh(m) ? '' : m, placeholder: m, joined: s.agents.some((a) => a.id === g.id + '#' + i) })) } };
         }
         case 'spy_join': {
           let id, name, table;
@@ -208,32 +193,104 @@
           if (!si(cfg.spyOpen)) return { ok: false, error: 'El cuartel general ya cerró la entrega de pruebas.' };
           const a = agent(); if (!a) return { ok: false, error: 'sesion' };
           if (!a.missions.includes(p.mission)) return { ok: false, error: 'Esa misión no es tuya' };
+          const img = this.R.espImagenDe_(p.data);
+          if (!img.ok) return { ok: false, error: this.R.espErrorImagen_(img, 'foto') };
           const m = s.missions.find((x) => x.id === p.mission) || {};
-          s.photos.push({ id: uid(), ts: new Date().toISOString(), agent: a.id, name: a.name, table: a.table, mission: p.mission, missionText: m.text, pts: m.pts, status: 'ok', data: p.thumb || p.data });
+          s.photos.push({ id: uid(), ts: new Date().toISOString(), agent: a.id, name: a.name, table: a.table, mission: p.mission, missionText: m.text, pts: m.pts, status: 'pendiente', data: p.thumb || p.data });
           save(); return this.state(s, a);
         }
+        case 'spy_alias_suggest': {
+          const a = agent(); if (!a) return { ok: false, error: 'sesion' };
+          return { ok: true, alias: this.R.espAliasAzar_(this.aliases(s, a.id), Math.random) };
+        }
+        case 'spy_profile': {
+          const a = agent(); if (!a) return { ok: false, error: 'sesion' };
+          const alias = this.R.espAliasLimpio_(p.alias, this.aliases(s, a.id));
+          if (!alias) return { ok: false, error: 'Escribe un alias de al menos 2 letras.' };
+          const avatar = this.R.espAvatarLimpio_(p.avatar);
+          if (!avatar) return { ok: false, error: 'Ese avatar no es válido.' };
+          if (avatar.s === 'b') {
+            if (!(a.avatar && a.avatar.s === 'b' && a.avatar.f === avatar.f)) return { ok: false, error: 'Primero toma tu selfie.' };
+            avatar.st = a.avatar.st;
+          }
+          a.alias = alias; a.avatar = avatar;
+          save(); return this.state(s, a);
+        }
+        case 'spy_profile_selfie': {
+          const a = agent(); if (!a) return { ok: false, error: 'sesion' };
+          const R = this.R, img = R.espImagenDe_(p.data);
+          if (!img.ok) return { ok: false, error: R.espErrorImagen_(img, 'selfie') };
+          const h = R.ESP_AVATAR_A.h.includes(p.h) ? p.h : 'fedora', g = R.ESP_AVATAR_A.g.includes(p.g) ? p.g : 'oscuros';
+          const f = uid();
+          s.photos.push({ id: f, ts: new Date().toISOString(), agent: a.id, name: a.name, table: a.table, mission: '_avatar', missionText: 'Selfie de avatar', pts: 0, status: 'pendiente', data: p.thumb || p.data });
+          a.avatar = { s: 'b', f, st: 'pendiente', h, g };
+          save(); return this.state(s, a);
+        }
+        case 'spy_lt_login': case 'spy_lt_queue': case 'spy_lt_decide': case 'spy_lt_alias': {
+          // Mismas reglas que el servidor (espAccesoTeniente_, espDecidirPuro_, espColaPura_); aquí la foto es su propio dato.
+          const R = this.R;
+          const acc = R.espAccesoTeniente_({ spyTenienteKey: cfg.spyTenienteKey, adminPin: '1234' }, p);
+          if (!acc.ok) return { ok: false, error: acc.error };
+          const cola = () => {
+            const c = R.espColaPura_(s.photos.map((f) => Object.assign({}, f, { file: f.id })), s.agents, s.missions);
+            const data = {}; s.photos.forEach((f) => { data[f.id] = f.data; });
+            c.pending.forEach((f) => { f.url = f.thumb = data[f.file]; delete f.file; });
+            return Object.assign(c, { ok: true });
+          };
+          if (p.action === 'spy_lt_login') return { ok: true, config: { spyTitle: cfg.spyTitle, spyPointsMode: cfg.spyPointsMode } };
+          if (p.action === 'spy_lt_queue') return cola();
+          if (p.action === 'spy_lt_alias') {
+            // Como el servidor: llega el id de la foto y el agente se busca aquí (la cola no lleva ids de agente).
+            const foto = s.photos.find((f) => f.id === p.id);
+            const a = foto && s.agents.find((x) => x.id === foto.agent); if (!a) return { ok: false, error: 'Agente no encontrado' };
+            a.alias = R.espAliasAzar_(this.aliases(s, a.id), Math.random);
+            save(); return Object.assign(cola(), { alias: a.alias });
+          }
+          if (!R.espEstadoDecision_(p.status)) return { ok: false, error: 'Estado no válido' };
+          this.decidir(s, [p.id], p.status, acc.quien);
+          save(); return cola();
+        }
         case 'spy_feed': {
-          const rev = si(cfg.spyReveal), names = si(cfg.spyShowNames);
-          const vis = s.photos.filter((f) => f.status === 'ok').slice(-80).reverse();
-          const res = { ok: true, config: cfg, reveal: rev, total: vis.length,
-            photos: vis.map((f) => ({ id: f.id, ts: f.ts, url: f.data, thumb: f.data, name: names ? firstName(f.name) : '', table: names ? f.table : '', mission: rev ? f.missionText : '' })),
-            stats: { agents: s.agents.length, photos: s.photos.filter((f) => f.status !== 'rechazada').length } };
-          if (si(cfg.spyShowRanking) || rev) res.ranking = this.ranking(s).slice(0, 10);
-          return res;
+          // Mismo cálculo que el servidor (espFeedPuro_); aquí la "foto" es su propio dato en la demostración.
+          const data = {}; s.photos.forEach((f) => { data[f.id] = f.data; });
+          const out = this.R.espFeedPuro_(s.photos.map((f) => Object.assign({}, f, { file: f.id })), s.agents, s.missions, cfg, (f) => data[f] || '');
+          out.photos.forEach((f) => { f.url = f.thumb = data[f.id]; delete f.file; });
+          return Object.assign(out, { ok: true, config: this.pub(cfg), reveal: si(cfg.spyReveal), total: out.photos.length, intro: { photos: this.pub(cfg).spyIntroPhotos, at: cfg.spyIntroAt || '' } });
         }
       }
       if (String(p.key || '') !== '1234') return { ok: false, error: 'Clave incorrecta (en la demostración es 1234)' };
       switch (p.action) {
         case 'spy_admin_all': return this.admin(s);
         case 'spy_admin_missions':
-          s.missions = (p.missions || []).filter((m) => String(m.text || '').trim()).map((m) => ({ id: m.id || 'm' + uid(), cat: m.cat || 'Otra', text: String(m.text).trim(), pts: parseInt(m.pts, 10) || 10, active: m.active !== false }));
+          s.missions = (p.missions || []).filter((m) => String(m.text || '').trim()).map((m) => ({ id: m.id || 'm' + uid(), cat: m.cat || 'Otra', text: String(m.text).trim(), pts: parseInt(m.pts, 10) || 10, active: m.active !== false, mult: this.R.espMultNorm_(m.mult), when: String(m.when || '').trim().slice(0, 80) }));
           save(); return this.admin(s);
         case 'spy_admin_photo': {
           const ids = p.ids || [p.id];
-          s.photos.forEach((f) => { if (ids.includes(f.id)) f.status = p.status; });
+          if (!this.R.espEstadoDecision_(p.status)) return { ok: false, error: 'Estado no válido' };
+          this.decidir(s, ids, p.status, 'novios');
           save(); return this.admin(s);
         }
-        case 'spy_admin_config': Object.keys(p.config || {}).forEach((k) => { if (k in CFG0) cfg[k] = String(p.config[k]); }); save(); return this.admin(s);
+        case 'spy_admin_config': {
+          const limpio = this.R.espConfigLimpia_(p.config || {});
+          Object.keys(limpio).forEach((k) => { if (k in CFG0) cfg[k] = String(limpio[k]); });
+          save(); return this.admin(s);
+        }
+        case 'spy_admin_intro_upload': {
+          const actuales = this.R.espIntroLista_(cfg.spyIntroPhotos);
+          if (actuales.length >= 12) return { ok: false, error: 'Ya hay 12 fotos en la intro. Quita alguna para subir otra.' };
+          const img = this.R.espImagenDe_(p.data);
+          if (!img.ok) return { ok: false, error: this.R.espErrorImagen_(img, 'foto') };
+          const id = 'i' + uid() + uid();
+          s.introData[id] = p.data; cfg.spyIntroPhotos = this.R.espIntroAgregar_(actuales.join(','), id, 12);
+          save(); return this.admin(s);
+        }
+        case 'spy_admin_intro_remove': {
+          const l = this.R.espIntroLista_(cfg.spyIntroPhotos);
+          if (!l.includes(String(p.fileId || ''))) return { ok: false, error: 'Esa foto ya no está en la intro.' };
+          cfg.spyIntroPhotos = this.R.espIntroQuitar_(l.join(','), p.fileId); delete s.introData[p.fileId];
+          save(); return this.admin(s);
+        }
+        case 'spy_admin_intro_play': cfg.spyIntroAt = new Date().toISOString(); save(); return this.admin(s);
         case 'spy_admin_reassign': {
           const a = s.agents.find((x) => x.id === p.agent); if (!a) return { ok: false, error: 'Agente no encontrado' };
           const done = new Set(s.photos.filter((f) => f.agent === a.id && f.status !== 'rechazada').map((f) => f.mission));

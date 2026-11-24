@@ -1,4 +1,5 @@
-/* Página del agente: identificarse, ver misiones secretas y subir las pruebas. */
+/* Página del agente: identificarse, intro, identidad secreta, misiones y pruebas.
+   La pantalla de identidad vive en js/identidad.js y la intro en js/briefing.js. */
 (function () {
   'use strict';
   const { call, esc, si, firstName, shrink, isDemo } = window.Espia;
@@ -26,7 +27,7 @@
   }
 
   function show(step) {
-    ['stepPhone', 'stepName', 'stepWho', 'stepGame'].forEach((s) => { $(s).hidden = s !== step; });
+    ['stepPhone', 'stepName', 'stepWho', 'stepId', 'stepGame'].forEach((s) => { $(s).hidden = s !== step; });
     $('btnLogout').hidden = step !== 'stepGame';
     window.scrollTo(0, 0);
   }
@@ -37,6 +38,7 @@
     $('title').textContent = cfg.spyTitle || 'Misión: alto secreto';
     const couple = [cfg.name1, cfg.name2].filter(Boolean).join(' & ');
     $('couple').textContent = couple ? 'Boda de ' + couple : '';
+    $('couple').hidden = !couple;
     $('intro').textContent = cfg.spyIntro || '';
     $('prize').textContent = cfg.spyPrize || '';
     $('hashtag').textContent = cfg.hashtag || '';
@@ -117,42 +119,96 @@
     if (!r.ok) { errEl.textContent = r.error || 'Algo falló'; return; }
     store.set({ agent: r.agent.id, token: r.agent.token });
     $('welcome').hidden = false;
-    $('welcome').innerHTML = '🕵️ <b>Bienvenido, agente ' + esc(firstName(r.agent.name)) + '.</b> Estas son tus misiones. Nadie de tu mesa puede saberlas: si alguien se asoma, toca <b>Ocultar</b>.';
-    render(r);
-    show('stepGame');
+    $('welcome').innerHTML = '🕵️ <b>Agente ' + esc(firstName(r.agent.name)) + ', estas son tus misiones.</b> Nadie de tu mesa puede saberlas: si alguien se asoma, toca <b>Ocultar</b>.';
+    await entrar(r, true);
   }
 
+  /* ---------- Intro (primera vez por agente) e identidad ---------- */
+  const introKey = (id) => 'espia-intro-' + id;
+  function introVista(id) { try { return localStorage.getItem(introKey(id)) === '1'; } catch (e) { return false; } }
+  function marcarIntro(id) { try { localStorage.setItem(introKey(id), '1'); } catch (e) { /* sin almacenamiento: la verá otra vez */ } }
+
+  // Recién identificado: intro (solo la primera vez en este celular) → identidad si falta → misiones.
+  // Con sesión guardada se salta la intro. Briefing filtra las fotos que no sean https/data:image.
+  async function entrar(r, recienLlegado) {
+    state = r; applyConfig(r.config);
+    if (recienLlegado && !introVista(r.agent.id)) {
+      show(null);
+      await Briefing.mostrar(document.body, { nombre: firstName(r.agent.name), novios: [cfg.name1, cfg.name2].filter(Boolean), fotos: cfg.spyIntroPhotos || [], conPerfil: !r.agent.needsProfile });
+      marcarIntro(r.agent.id);
+    }
+    if (state.agent.needsProfile) return identidad(true);
+    render(state); show('stepGame');
+  }
+
+  async function identidad(primera) {
+    const s = store.get(); if (!s || !state) return;
+    show('stepId');
+    const r = await Identidad.abrir({ estado: state, sesion: s, primera });
+    if (r === 'sesion') { store.clear(); location.reload(); return; }
+    if (r && r.ok) { state = r; if (!primera) toast('✅ Identidad guardada'); }
+    render(state); show('stepGame');
+  }
+  $('btnIdentity').addEventListener('click', () => identidad(false));
+
   /* ---------- Paso 3: misiones ---------- */
+  const ESTADOS = { pendiente: 'En revisión', ok: 'En pantalla', privada: 'Válida 🔒', rechazada: 'Rechazada' };
+  const esLegendaria = (m) => Number(m.mult || 1) > 1;
+
   function render(r) {
     state = r;
     applyConfig(r.config);
     const a = r.agent;
+    $('hudAv').innerHTML = Avatar.svg(Identidad.paraMostrar(a), 56);
+    $('agentAlias').textContent = a.alias || 'Agente secreto';
     $('agentName').textContent = 'Agente ' + firstName(a.name);
     $('agentTable').textContent = [a.table, a.place ? 'lugar ' + a.place + ' de ' + a.agents : ''].filter(Boolean).join(' · ');
     $('score').textContent = a.score;
-    const done = r.missions.filter((m) => m.done).length;
-    $('bar').style.width = (r.missions.length ? (done / r.missions.length) * 100 : 0) + '%';
-    $('doneTxt').textContent = done + ' de ' + r.missions.length + ' misiones cumplidas' + (done && done === r.missions.length ? ' 🏆' : '');
+    // En modo instante los puntos pendientes ya están en el marcador; en modo aprobar todavía no.
+    const pend = a.pending > 0;
+    $('pending').hidden = !pend;
+    $('pending').textContent = !pend ? '' : cfg.spyPointsMode === 'aprobar' ? '(+' + a.pending + ' por confirmar)' : '(incluye ' + a.pending + ' por confirmar)';
+    const aviso = Identidad.avisoSelfie(a.avatar);
+    $('selfieChip').textContent = aviso; $('selfieChip').hidden = !aviso;
+    // El contador y el trofeo solo cuentan las misiones normales; las legendarias son extra
+    const normales = r.missions.filter((m) => !esLegendaria(m));
+    const done = normales.filter((m) => m.done).length;
+    $('bar').style.width = (normales.length ? (done / normales.length) * 100 : 0) + '%';
+    $('doneTxt').textContent = done + ' de ' + normales.length + ' misiones cumplidas' + (done && done === normales.length ? ' 🏆' : '');
     const open = si(cfg.spyOpen);
     $('closed').hidden = open;
-    $('missions').innerHTML = r.missions.map((m, i) => {
-      const thumbs = m.photos.length ? '<div class="thumbs">' + m.photos.map((p) =>
-        '<span class="' + (p.status === 'rechazada' ? 'rej' : '') + '"><img src="' + esc(p.url) + '" alt="Tu prueba" loading="lazy" data-full="' + esc(p.url) + '"></span>').join('') + '</div>' : '';
+    const orden = r.missions.filter(esLegendaria).concat(normales);
+    let n = 0;
+    $('missions').innerHTML = orden.map((m) => {
+      const leg = esLegendaria(m);
+      const titulo = leg ? 'Misión legendaria' : 'Misión ' + (++n);
+      const lista = m.photos.length ? '<ul class="thumbs" aria-label="Tus pruebas">' + m.photos.map((p) => {
+        const st = ESTADOS[p.status] ? p.status : 'pendiente';
+        return '<li class="st-' + st + '"><button type="button" class="thumb" data-full="' + esc(p.url) + '" aria-label="Ver tu prueba (' + ESTADOS[st] + ')"><img src="' + esc(p.url) + '" alt="" loading="lazy"></button>' +
+          '<span class="chip st-' + st + '">' + ESTADOS[st] + '</span></li>';
+      }).join('') + '</ul>' : '';
+      const sello = m.done ? '<span class="done-stamp">Cumplida</span>' : '';
+      const thumbs = lista || sello ? '<div class="proofs">' + lista + sello + '</div>' : '';
       const up = uploading[m.id] ? '<p class="uploading"><span class="spin"></span>Enviando prueba al cuartel general…</p>' : '';
-      const fail = failed[m.id] && !uploading[m.id] ? '<p class="uploading" style="color:var(--red)">No se pudo enviar. <button class="btn sm red" data-retry="' + m.id + '">Reintentar</button></p>' : '';
+      const fail = failed[m.id] && !uploading[m.id] ? '<p class="uploading fail">No se pudo enviar. <button class="btn sm red" data-retry="' + esc(m.id) + '">Reintentar</button></p>' : '';
+      const dis = uploading[m.id] ? ' disabled' : '';
       const acts = open ? '<div class="acts">' +
-        '<button class="btn dark" data-cam="' + m.id + '"' + (uploading[m.id] ? ' disabled' : '') + '>📷 ' + (m.done ? 'Otra foto' : 'Tomar foto') + '</button>' +
-        '<button class="btn ghost" data-gal="' + m.id + '"' + (uploading[m.id] ? ' disabled' : '') + '>🖼️ De mi galería</button></div>' : '';
-      return '<article class="mission' + (m.done ? ' done' : '') + '"><div class="top"><span>Misión ' + (i + 1) + (m.cat ? ' · ' + esc(m.cat) : '') + '</span><span class="pts">' + m.pts + ' pts</span></div>' +
-        '<p class="txt">' + esc(m.text) + '</p>' + thumbs + up + fail + acts + '</article>';
+        '<button class="btn ' + (leg ? 'red' : 'dark') + '" data-cam="' + esc(m.id) + '"' + dis + '>📷 ' + (m.done ? 'Otra foto' : 'Tomar foto') + '</button>' +
+        '<button class="btn ghost" data-gal="' + esc(m.id) + '"' + dis + '>🖼️ De mi galería</button></div>' : '';
+      return '<article class="mission' + (leg ? ' legend' : '') + (m.done ? ' done' : '') + '">' +
+        (leg ? '<span class="legend-stamp">Legendaria ×' + esc(m.mult) + '</span>' : '') +
+        '<div class="top"><span>' + titulo + (m.cat && !(leg && /^legendaria$/i.test(m.cat)) ? ' · ' + esc(m.cat) : '') + '</span><span class="pts">' + esc(m.pts) + ' pts</span></div>' +
+        '<p class="txt">' + esc(m.text) + '</p>' +
+        (m.when ? '<p class="when"><b>Cuándo:</b> ' + esc(m.when) + '</p>' : '') +
+        thumbs + up + fail + acts + '</article>';
     }).join('');
     const rk = r.ranking;
     $('board').hidden = !(rk && rk.length);
-    if (rk) $('rank').innerHTML = rk.map((x) => '<li class="' + (x.me ? 'me' : '') + '"><span class="n">' + esc(x.name) + (x.table ? ' <small>· ' + esc(x.table) + '</small>' : '') + '</span><b>' + x.score + '</b></li>').join('');
+    if (rk) $('rank').innerHTML = rk.map((x) => '<li class="' + (x.me ? 'me' : '') + '"><span class="rk-av" aria-hidden="true">' + Avatar.svg(x.avatar, 30, { publico: true }) + '</span><span class="n">' + esc(x.alias || 'Agente secreto') + (x.table ? ' <small>· ' + esc(x.table) + '</small>' : '') + '</span><b>' + esc(x.score) + '</b></li>').join('');
   }
 
   $('missions').addEventListener('click', (e) => {
-    const cam = e.target.closest('[data-cam]'), gal = e.target.closest('[data-gal]'), retry = e.target.closest('[data-retry]'), img = e.target.closest('img[data-full]');
+    const cam = e.target.closest('[data-cam]'), gal = e.target.closest('[data-gal]'), retry = e.target.closest('[data-retry]'), img = e.target.closest('[data-full]');
     if (cam) { pendingMission = cam.dataset.cam; $('fileCam').value = ''; $('fileCam').click(); }
     if (gal) { pendingMission = gal.dataset.gal; $('fileGal').value = ''; $('fileGal').click(); }
     if (retry) send(retry.dataset.retry, failed[retry.dataset.retry]);
@@ -160,6 +216,7 @@
   });
   ['fileCam', 'fileGal'].forEach((id) => $(id).addEventListener('change', async (e) => {
     const f = e.target.files && e.target.files[0];
+    e.target.value = ''; // elegir la misma foto otra vez vuelve a funcionar
     if (!f || !pendingMission) return;
     const mid = pendingMission; pendingMission = null;
     let data;
@@ -169,11 +226,18 @@
 
   async function send(mid, data) {
     const s = store.get(); if (!s) return;
+    const antes = (state.missions.find((m) => m.id === mid) || {}).done;
     uploading[mid] = true; delete failed[mid]; render(state);
     const extra = isDemo() ? { thumb: await thumbOf(data) } : {};
-    const r = await call('spy_upload', Object.assign({ agent: s.agent, token: s.token, mission: mid, data }, extra), { tries: 2 });
+    const r = await call('spy_upload', Object.assign({ agent: s.agent, token: s.token, mission: mid, data }, extra), { tries: 1 }); // un solo intento: reintentar podría duplicar la foto en Drive (la tarjeta ofrece "Reintentar")
     delete uploading[mid];
-    if (r.ok) { render(r); toast('✅ ¡Prueba recibida! +' + ((r.missions.find((m) => m.id === mid) || {}).pts || 0) + ' pts (si es tu primera foto de esta misión)'); }
+    if (r.ok) {
+      render(r);
+      const pts = (r.missions.find((m) => m.id === mid) || {}).pts || 0;
+      if (antes) toast('✅ ¡Prueba recibida! Esta misión ya contaba: no suma otra vez.', 4200);
+      else if (cfg.spyPointsMode === 'aprobar') toast('✅ ¡Prueba recibida! Sumará ' + pts + ' pts cuando el teniente la apruebe.', 4200);
+      else toast('✅ ¡Prueba recibida! +' + pts + ' pts por confirmar.', 4200);
+    }
     else if (r.error === 'sesion') { store.clear(); location.reload(); }
     else { failed[mid] = data; render(state); toast(r.error || 'No se pudo enviar la foto'); }
   }
@@ -192,15 +256,28 @@
     store.clear(); location.reload();
   });
 
-  function openLightbox(src) { const lb = $('lightbox'); lb.querySelector('img').src = src.replace(/=w\d+$/, '=w1600'); lb.querySelector('.cap').textContent = ''; lb.hidden = false; }
+  function openLightbox(src) {
+    const lb = $('lightbox'), img = new Image();
+    img.alt = 'Tu prueba'; img.src = src.replace(/=w\d+$/, '=w1600');
+    lb.querySelector('.lb-img').replaceChildren(img);
+    lb.querySelector('.cap').textContent = ''; lb.hidden = false;
+  }
   $('lightbox').addEventListener('click', () => { $('lightbox').hidden = true; });
+
+  // Instrucciones para agentes
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-howto]')) return;
+    const d = $('howto');
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+  });
+  $('howto').addEventListener('click', (e) => { if (e.target === $('howto')) $('howto').close(); });
 
   function busy(b, on) { b.disabled = on; if (on) { b.dataset.t = b.textContent; b.textContent = 'Un momento…'; } else if (b.dataset.t) b.textContent = b.dataset.t; }
 
   // Cada minuto: puntos, ranking y si ya cerró el juego
   setInterval(async () => {
     const s = store.get();
-    if (!s || !state || document.hidden || Object.keys(uploading).length) return;
+    if (!s || !state || document.hidden || Object.keys(uploading).length || $('stepGame').hidden) return;
     const r = await call('spy_me', s, { tries: 1 });
     if (r.ok) render(r);
   }, 60000);
@@ -211,7 +288,7 @@
     const s = store.get();
     if (s) {
       const r = await call('spy_me', s);
-      if (r.ok) { render(r); show('stepGame'); $('loading').hidden = true; return; }
+      if (r.ok) { $('loading').hidden = true; await entrar(r, false); return; }
       if (r.error === 'sesion') store.clear();
     }
     const r = await call('spy_lookup', {});

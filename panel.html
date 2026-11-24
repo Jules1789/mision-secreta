@@ -9,14 +9,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Jost:wght@300;400;500&family=Special+Elite&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/espia.css?v=1">
-  <link rel="stylesheet" href="css/panel.css?v=1">
+  <link rel="stylesheet" href="css/espia.css?v=6">
+  <link rel="stylesheet" href="css/panel.css?v=5">
 </head>
 <body>
   <!-- Entrada -->
   <main class="agent-app" id="login">
     <div class="wrap">
-      <header class="brand"><div class="eyebrow">Acceso restringido</div><h1>Cuartel general</h1><div class="couple">Panel de los novios</div></header>
+      <header class="brand"><h1>Cuartel general</h1><div class="couple">Panel de los novios</div></header>
       <form class="dossier" id="formLogin">
         <span class="stamp">Solo novios</span>
         <h2>Clave del panel</h2>
@@ -32,62 +32,89 @@
   <!-- Panel -->
   <div class="hq" id="hq" hidden>
     <header class="hq-top">
-      <div><span class="eyebrow">Cuartel general</span><h1 id="hqTitle">Misión: alto secreto</h1></div>
+      <div><h1 id="hqTitle">Misión: alto secreto</h1></div>
       <div class="hq-links">
         <a class="btn ghost sm" id="lnkGuest" target="_blank" rel="noopener">Página del invitado ↗</a>
         <a class="btn ghost sm" id="lnkScreen" target="_blank" rel="noopener">Pantalla en vivo ↗</a>
+        <a class="btn ghost sm" id="lnkLt" target="_blank" rel="noopener">Teniente ↗</a>
         <button class="btn ghost sm" id="btnReload">↻ Actualizar</button>
         <button class="btn ghost sm" id="btnOut">Salir</button>
       </div>
     </header>
     <nav class="tabs" id="tabs" role="tablist">
       <button data-tab="resumen" class="on">Resumen</button>
-      <button data-tab="fotos">Fotos</button>
+      <button data-tab="fotos">Fotos <span class="cnt" id="cntFotos" hidden></span></button>
       <button data-tab="misiones">Misiones</button>
       <button data-tab="agentes">Agentes</button>
+      <button data-tab="intro">Intro</button>
       <button data-tab="ajustes">Ajustes</button>
       <button data-tab="imprimir">Imprimir QR</button>
     </nav>
 
     <section class="tab" id="t-resumen">
+      <h2 class="sr">Resumen</h2>
       <div class="switches">
         <button class="switch" id="swOpen"><b></b><span>Entrega de pruebas</span><small></small></button>
         <button class="switch" id="swReveal"><b></b><span>Revelar misiones</span><small></small></button>
       </div>
       <div class="kpis" id="kpis"></div>
+      <div class="card pend" id="pendCard"><div class="pend-n"><span id="pendLbl">Pendientes de revisar:</span> <b id="pendN">0</b></div><a class="btn sm" id="lnkLt2" target="_blank" rel="noopener">Abrir la página del teniente ↗</a></div>
       <div class="two">
-        <div class="card"><h3>Ranking</h3><ol class="rank light" id="rankFull"></ol><p class="muted" id="rankEmpty">Aún no hay pruebas.</p></div>
+        <div class="card"><h3>Ranking</h3><p class="muted small" id="modeNote"></p><ol class="rank light" id="rankFull"></ol><p class="muted" id="rankEmpty">Aún no hay pruebas.</p></div>
         <div class="card"><h3>Últimas pruebas</h3><div class="grid sm" id="lastPhotos"></div><p class="muted" id="lastEmpty">Aún no hay fotos.</p>
-          <p style="margin-top:14px"><a class="btn sm dark" id="lnkFolder" target="_blank" rel="noopener" hidden>📁 Abrir carpeta en Google Drive</a></p></div>
+          <p style="margin-top:14px"><a class="btn sm ghost" id="lnkFolder" target="_blank" rel="noopener" hidden>📁 Abrir carpeta en Google Drive</a></p></div>
       </div>
     </section>
 
     <section class="tab" id="t-fotos" hidden>
+      <h2 class="sr">Fotos</h2>
       <div class="toolbar">
-        <select class="input sm" id="fFilter"><option value="">Todas</option><option value="ok">Visibles</option><option value="oculta">Ocultas en pantalla</option><option value="rechazada">Rechazadas</option></select>
-        <select class="input sm" id="fMission"><option value="">Todas las misiones</option></select>
+        <select class="input sm" id="fFilter" aria-label="Estado"><option value="">Todas las pruebas</option><option value="pendiente">Pendientes</option><option value="ok">En pantalla</option><option value="privada">Privadas (sin proyectar)</option><option value="rechazada">Rechazadas</option><option value="selfies">Selfies de avatar</option></select>
+        <select class="input sm" id="fMission" aria-label="Misión"><option value="">Todas las misiones</option></select>
         <span class="muted" id="fCount"></span>
       </div>
-      <p class="muted small">“Ocultar” la quita de la pantalla en vivo pero sigue contando puntos. “Rechazar” no cuenta puntos (p. ej. si no cumple la misión).</p>
+      <p class="muted small">“Sin proyectar” la quita de la pantalla en vivo pero sigue contando puntos. “Rechazar” no cuenta puntos (p. ej. si no cumple la misión).</p>
       <div class="grid" id="photos"></div>
     </section>
 
     <section class="tab" id="t-misiones" hidden>
+      <h2 class="sr">Misiones</h2>
       <div class="toolbar">
         <button class="btn sm" id="btnAddM">＋ Agregar misión</button>
+        <button class="btn sm" id="btnSuggestM">Cargar misiones sugeridas v2</button>
         <button class="btn sm dark" id="btnSaveM" disabled>Guardar cambios</button>
         <span class="muted small" id="mCount"></span>
       </div>
+      <p class="muted small">Las misiones <b>legendarias</b> (×2 o ×3) valen más puntos, no cuentan para el bono y solo a veces le tocan a un agente. “Cuándo” es una pista opcional (hora o momento).</p>
       <p class="muted small">Cada agente recibe misiones mezclando categorías, y se evita repetirlas entre compañeros de mesa. Si desactivas una, ya no se reparte a nuevos agentes (quien ya la tiene la conserva).</p>
       <div class="mlist" id="mlist"></div>
     </section>
 
     <section class="tab" id="t-agentes" hidden>
-      <div class="toolbar"><input class="input sm" id="aSearch" placeholder="Buscar nombre o mesa"><span class="muted" id="aCount"></span></div>
-      <div class="table-wrap"><table class="tbl"><thead><tr><th>Agente</th><th>Mesa</th><th>Misiones</th><th>Puntos</th><th></th></tr></thead><tbody id="agents"></tbody></table></div>
+      <h2 class="sr">Agentes</h2>
+      <div class="toolbar"><input class="input sm" id="aSearch" placeholder="Buscar alias, nombre o mesa" aria-label="Buscar agente"><span class="muted" id="aCount"></span></div>
+      <div class="table-wrap"><table class="tbl"><thead><tr><th>Agente (alias y nombre real)</th><th>Mesa</th><th>Misiones</th><th>Puntos</th><th></th></tr></thead><tbody id="agents"></tbody></table></div>
+    </section>
+
+    <section class="tab" id="t-intro" hidden>
+      <h2 class="sr">Intro</h2>
+      <div class="card settings">
+        <h3>Fotos de los novios para la intro</h3>
+        <p class="muted small">Salen en la intro que ven los agentes y en la pantalla en vivo. Puedes subir varias; se reducen en tu celular antes de subirlas.</p>
+        <div class="toolbar">
+          <label class="btn sm" for="introFiles">＋ Subir fotos</label>
+          <input class="sr" type="file" id="introFiles" accept="image/*" multiple>
+          <span class="muted small" id="introStatus" role="status"></span>
+        </div>
+        <div class="grid sm intro-grid" id="introGrid"></div>
+        <p class="muted" id="introEmpty">Aún no hay fotos de la intro.</p>
+        <p style="margin-top:16px"><button class="btn" id="btnIntroPlay">▶ Iniciar intro en la pantalla</button></p>
+        <p class="muted small" id="introAt"></p>
+      </div>
     </section>
 
     <section class="tab" id="t-ajustes" hidden>
+      <h2 class="sr">Ajustes</h2>
       <form class="card settings" id="formCfg">
         <label class="field"><span>Título del juego</span><input class="input" name="spyTitle"></label>
         <label class="field"><span>Mensaje de bienvenida para los agentes</span><textarea class="input" rows="3" name="spyIntro"></textarea></label>
@@ -95,6 +122,17 @@
         <div class="row3">
           <label class="field"><span>Misiones por agente</span><input class="input" type="number" min="1" max="10" name="spyPerAgent"></label>
           <label class="field"><span>Bono por completar todas</span><input class="input" type="number" min="0" max="200" name="spyBonus"></label>
+          <label class="field"><span>Probabilidad de legendaria (0–100 %)</span><input class="input" type="number" min="0" max="100" step="5" id="legendPct"></label>
+        </div>
+        <fieldset class="opts">
+          <legend>Cuándo suman los puntos</legend>
+          <label class="check"><input type="radio" name="spyPointsMode" value="instante"> Puntos al instante (se quitan si se rechaza)</label>
+          <label class="check"><input type="radio" name="spyPointsMode" value="aprobar"> Puntos solo al aprobar</label>
+        </fieldset>
+        <div class="field">
+          <label for="ltKey"><span>Clave de teniente</span></label>
+          <div class="keyrow"><input class="input" id="ltKey" name="spyTenienteKey" inputmode="numeric" autocomplete="off" maxlength="40"><button type="button" class="btn sm" id="btnGenKey">Generar</button></div>
+          <p class="muted small">Compártela solo con tus tenientes; no abre el panel. Déjala vacía para desactivar a los tenientes.</p>
         </div>
         <label class="check"><input type="checkbox" name="spyShowRanking"> Mostrar el ranking a los invitados y en la pantalla</label>
         <label class="check"><input type="checkbox" name="spyShowNames"> Mostrar el nombre del agente en la pantalla en vivo</label>
@@ -106,6 +144,7 @@
     </section>
 
     <section class="tab" id="t-imprimir" hidden>
+      <h2 class="sr">Imprimir QR</h2>
       <div class="card">
         <h3>Tarjetas y carteles con QR</h3>
         <p class="muted">Al escanear, cada invitado recibe sus propias misiones en el celular (sin descargar nada). Pon una tarjeta bajo cada plato o un cartel por mesa.</p>
@@ -122,11 +161,13 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="lightbox" id="lightbox" hidden><button class="x" aria-label="Cerrar">×</button><div><img alt=""><div class="cap"></div></div></div>
+  <div class="lightbox" id="lightbox" hidden><button class="x" aria-label="Cerrar">×</button><div class="lb-box"><div class="lb-img"></div><div class="cap"></div></div></div>
 
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
   <script src="js/config.js?v=1"></script>
-  <script src="js/api.js?v=1"></script>
-  <script src="js/panel.js?v=1"></script>
+  <script src="js/reglas.js?v=5"></script>
+  <script src="js/api.js?v=10"></script>
+  <script src="js/avatar.js?v=3"></script>
+  <script src="js/panel.js?v=7"></script>
 </body>
 </html>
