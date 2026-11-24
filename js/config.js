@@ -5,5 +5,5 @@
 //  Vacía, o abriendo cualquier página con ?demo, funciona en modo demostración.
 // ─────────────────────────────────────────────────────────────────────
 window.ESPIA_CONFIG = {
-  API_URL: "https://script.google.com/macros/s/AKfycbznjhBmZljbZzz19UEpR90zZKRAlYeNcLvkJxFKUez_hSrRxnrOn6B_Q00ywJkSwGgjZA/exec"
+  API_URL: "https://script.google.com/macros/s/AKfycbwWq1SVeTEa-rVBZevwdpk5c7UsvaWY4x_mSVArrYk27lMiNyguqzDiptNcTWIyaDNNxQ/exec"
 };
