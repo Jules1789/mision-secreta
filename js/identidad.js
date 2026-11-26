@@ -46,7 +46,7 @@
     actual.ocupado = on;
     const b = $('btnIdSave');
     // Mientras se guarda tampoco se puede cancelar: el resultado siempre llega a esta apertura
-    b.disabled = on; $('btnDice').disabled = on; $('btnIdCancel').disabled = on;
+    b.disabled = on; $('btnDice').disabled = on; $('btnIdCancel').disabled = on; $('btnAzar').disabled = on;
     if (on) { b.dataset.t = b.textContent; b.textContent = 'Un momento…'; } else if (b.dataset.t) b.textContent = b.dataset.t;
   }
 
@@ -91,6 +91,19 @@
   $('btnIdSave').addEventListener('click', guardar);
   $('alias').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } });
   $('btnIdCancel').addEventListener('click', () => terminar(null));
+  // Disfraz al azar (espía armado o emblema) para quien no quiera personalizar
+  function disfrazAzar() {
+    const O = Avatar.OPCIONES, p = (l) => l[Math.floor(Math.random() * l.length)];
+    return Math.random() < 0.6 ? { s: 'a', h: p(O.a.h), g: p(O.a.g), x: p(O.a.x), c: p(O.a.c) } : { s: 'c', e: p(O.c) };
+  }
+  $('btnAzar').addEventListener('click', () => {
+    const a = actual; if (!a || a.ocupado) return;
+    const av = disfrazAzar();
+    a.elegido = av;
+    montarEditor(a, av);
+    $('btnDice').click(); // también un alias nuevo
+  });
+
   $('btnDice').addEventListener('click', async () => {
     const a = actual; if (!a || a.ocupado) return;
     const b = $('btnDice'); b.disabled = true; b.classList.add('rolling');
@@ -112,19 +125,23 @@
       $('btnIdSave').textContent = opts.primera ? 'Entrar al juego' : 'Guardar mi identidad';
       delete $('btnIdSave').dataset.t;
       // Una apertura anterior pudo terminar a media operación: todo vuelve a estar disponible
-      ['btnIdSave', 'btnDice', 'btnIdCancel'].forEach((id) => { $(id).disabled = false; });
+      ['btnIdSave', 'btnDice', 'btnIdCancel', 'btnAzar'].forEach((id) => { $(id).disabled = false; });
       $('btnDice').classList.remove('rolling');
       $('idCancelWrap').hidden = !!opts.primera;
       const aviso = avisoSelfie(yo.avatar);
       $('idSelfie').textContent = aviso; $('idSelfie').hidden = !aviso;
-      const a = actual;
-      Avatar.editor($('idEditor'), paraMostrar(yo), (av) => {
-        if (actual !== a) return;
-        a.elegido = av;
-        // Una selfie nueva todavía no está en revisión: se manda al tocar el botón
-        const txt = av.s === 'b' && !av.foto ? avisoSelfie(yo.avatar) : '';
-        $('idSelfie').textContent = txt; $('idSelfie').hidden = !txt;
-      });
+      montarEditor(actual, paraMostrar(yo));
+    });
+  }
+
+  function montarEditor(a, inicial) {
+    const yo = a.estado.agent;
+    Avatar.editor($('idEditor'), inicial, (av) => {
+      if (actual !== a) return;
+      a.elegido = av;
+      // Una selfie nueva todavía no está en revisión: se manda al tocar el botón
+      const txt = av.s === 'b' && !av.foto ? avisoSelfie(yo.avatar) : '';
+      $('idSelfie').textContent = txt; $('idSelfie').hidden = !txt;
     });
   }
 
