@@ -129,17 +129,14 @@
     const ini = inicial && typeof inicial === 'object' ? inicial : {};
     const val = (v, lista, def) => en(v, lista) ? v : def;
     const est = {
-      tab: ini.s === 'b' || ini.s === 'c' ? ini.s : 'a',
+      tab: ini.s === 'c' ? 'c' : 'a',
       a: { h: val(ini.h, OPCIONES.a.h, 'fedora'), g: val(ini.g, OPCIONES.a.g, 'oscuros'), x: val(ini.x, OPCIONES.a.x, 'bigote'), c: val(ini.c, OPCIONES.a.c, GENERICO.c) },
-      b: { h: val(ini.h, OPCIONES.a.h, 'fedora'), g: val(ini.g, OPCIONES.a.g, 'oscuros'), f: ini.s === 'b' && typeof ini.f === 'string' && /^[A-Za-z0-9_-]+$/.test(ini.f) ? ini.f : '', foto: '' },
       e: val(ini.e, OPCIONES.c, OPCIONES.c[0])
     };
     if (ini.s !== 'a') { est.a.h = 'fedora'; est.a.g = 'oscuros'; }
     const actual = () => {
       if (est.tab === 'a') return { s: 'a', h: est.a.h, g: est.a.g, x: est.a.x, c: est.a.c };
-      if (est.tab === 'c') return { s: 'c', e: est.e };
-      if (est.b.foto) return { s: 'b', foto: est.b.foto, h: est.b.h, g: est.b.g };
-      return est.b.f ? { s: 'b', f: est.b.f, st: 'pendiente', h: est.b.h, g: est.b.g } : null;
+      return { s: 'c', e: est.e };
     };
     const el = (tag, attrs, hijos) => {
       const n = document.createElement(tag);
@@ -151,10 +148,9 @@
     const panel = el('div', { class: 'av-panel' });
     const tabs = el('div', { class: 'av-tabs', role: 'group', 'aria-label': 'Estilo de avatar' });
     const botonesTab = {};
-    let nota = null;
     const pintarPrev = () => {
       const a = actual();
-      prev.innerHTML = svg(a || { s: 'b', h: est.b.h, g: est.b.g }, 150, { silueta: true });
+      prev.innerHTML = svg(a, 150);
     };
     const emitir = () => { const a = actual(); if (a && typeof alCambiar === 'function') alCambiar(a); };
     // Cambia el valor sin reconstruir: actualiza aria-pressed de su grupo y la vista previa
@@ -184,25 +180,6 @@
           sw.appendChild(b);
         });
         panel.appendChild(sw);
-      } else if (est.tab === 'b') {
-        const entrada = el('input', { type: 'file', accept: 'image/*', capture: 'user', hidden: '' });
-        entrada.addEventListener('change', async () => {
-          const f = entrada.files && entrada.files[0];
-          entrada.value = ''; // así elegir la misma foto otra vez vuelve a disparar el cambio
-          if (!f) return;
-          try {
-            est.b.foto = await reducir(f);
-            if (!/^data:image\/(jpeg|png|webp);base64,/.test(est.b.foto)) throw new Error('No pudimos leer esa foto. Prueba con otra.');
-            nota.textContent = 'Listo. Se le pone sombrero y lentes encima de tu cara.';
-            pintarPrev(); emitir();
-          } catch (e) { est.b.foto = ''; nota.textContent = (e && e.message) || 'No pudimos leer esa foto. Prueba con otra.'; pintarPrev(); }
-        });
-        const boton = el('button', { type: 'button', class: 'av-foto', text: '📷 Tomar selfie' });
-        boton.addEventListener('click', () => entrada.click());
-        nota = el('p', { class: 'av-nota', role: 'status', text: 'Tómate una selfie; se le pone sombrero y lentes encima de tu cara.' });
-        panel.appendChild(el('div', { class: 'av-chips', style: 'justify-content:center' }, [boton, entrada]));
-        panel.appendChild(nota);
-        grupoChips('Sombrero', 'h', est.b).concat(grupoChips('Lentes', 'g', est.b)).forEach(n => panel.appendChild(n));
       } else {
         panel.appendChild(el('div', { class: 'av-fila', text: 'Emblema' }));
         const fila = el('div', { class: 'av-chips', role: 'group', 'aria-label': 'Emblema' });
@@ -214,7 +191,7 @@
         panel.appendChild(fila);
       }
     }
-    [['a', 'Arma tu espía'], ['b', 'Selfie disfrazada'], ['c', 'Emblema']].forEach(p => {
+    [['a', 'Arma tu espía'], ['c', 'Emblema']].forEach(p => {
       const t = el('button', { type: 'button', class: 'av-tab', 'aria-pressed': String(est.tab === p[0]), text: p[1] });
       t.addEventListener('click', () => {
         est.tab = p[0];

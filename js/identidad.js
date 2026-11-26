@@ -31,14 +31,8 @@
   function avisoSelfie(av) {
     if (!av || av.s !== 'b') return '';
     if (av.st === 'ok') return '';
-    if (av.st === 'rechazada') return 'Tu selfie no pasó la revisión. Toma otra o elige otro estilo; mientras, en la pantalla saldrás con un emblema.';
+    if (av.st === 'rechazada') return 'Tu selfie no pasó la revisión. Elige otro estilo; mientras, en la pantalla saldrás con un emblema.';
     return '📷 Tu selfie está en revisión. Mientras, en la pantalla saldrás con un emblema.';
-  }
-
-  function tabActual() {
-    const tabs = [...$('idEditor').querySelectorAll('.av-tab')];
-    const i = tabs.findIndex((t) => t.getAttribute('aria-pressed') === 'true');
-    return ['a', 'b', 'c'][i] || 'a';
   }
 
   function ocupado(on) {
@@ -61,7 +55,6 @@
     const alias = $('alias').value.replace(/\s+/g, ' ').trim();
     if (alias.length < 2) { err.textContent = 'Escribe un alias de al menos 2 letras.'; $('alias').focus(); return; }
     let av = a.elegido;
-    if (tabActual() === 'b' && (!av || av.s !== 'b')) { err.textContent = 'Primero toma tu selfie.'; return; }
     if (!av) av = { s: 'a', h: 'fedora', g: 'oscuros', x: 'bigote', c: '#7a5c3a' };
     ocupado(true);
     try {
@@ -119,7 +112,8 @@
     if (actual) terminar(null);
     const estado = opts.estado, yo = estado.agent;
     return new Promise((resolver) => {
-      actual = { estado, sesion: opts.sesion, elegido: yo.avatar || null, subida: null, resolver, ocupado: false };
+      // La selfie ya no se ofrece: quien la tenía abre el editor en «Arma tu espía»
+      actual = { estado, sesion: opts.sesion, elegido: yo.avatar && yo.avatar.s !== 'b' ? yo.avatar : null, subida: null, resolver, ocupado: false };
       $('alias').value = yo.alias || yo.suggestedAlias || '';
       $('errId').textContent = '';
       $('btnIdSave').textContent = opts.primera ? 'Entrar al juego' : 'Guardar mi identidad';

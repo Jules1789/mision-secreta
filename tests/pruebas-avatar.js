@@ -58,19 +58,12 @@ test('editor estilo C emite emblema válido', R => {
   const u = e.out[e.out.length - 1]; igual(u, { s: 'c', e: '🦉' }); ok(R.espAvatarLimpio_(u));
   e.fin();
 });
-test('editor estilo B: con foto emite foto, h y g; sin foto no emite', async () => {
-  const e = AV_montar(null);
-  e.b('Selfie disfrazada').click(); e.b('Boina').click();
-  igual(e.out.length, 0);
-  const cv = document.createElement('canvas'); cv.width = 800; cv.height = 400;
-  const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-  const inp = e.c.querySelector('input[type=file]');
-  const dt = new DataTransfer(); dt.items.add(new File([blob], 's.png', { type: 'image/png' })); inp.files = dt.files;
-  inp.dispatchEvent(new Event('change'));
-  for (let i = 0; i < 40 && !e.out.length; i++) await new Promise(r => setTimeout(r, 50));
-  const u = e.out[0];
-  ok(u && u.s === 'b' && /^data:image\/jpeg;base64,/.test(u.foto), 'sin foto jpeg');
-  igual([u.h, u.g], ['boina', 'oscuros']);
+test('editor solo ofrece Arma tu espía y Emblema', () => {
+  const e = AV_montar({ s: 'b', f: 'abc123', st: 'ok', h: 'boina', g: 'lupa' });
+  const tabs = [...e.c.querySelectorAll('.av-tab')].map(t => t.textContent);
+  igual(tabs, ['Arma tu espía', 'Emblema']);
+  igual(e.c.querySelectorAll('input[type=file]').length, 0);
+  igual(e.c.querySelector('.av-tab').getAttribute('aria-pressed'), 'true');
   e.fin();
 });
 test('reducir deja la foto en 512 px como máximo', async () => {
