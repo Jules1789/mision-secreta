@@ -69,3 +69,16 @@ test('lista sugerida v2', R => {
   ['en la pista', '19:45', '21:00', 'después de la 1:00'].forEach(c => ok(cuando[c], 'falta cuándo ' + c));
   const ids = R.espEjemplosMisiones_().map(m => m.id); igual(new Set(ids).size, L.length);
 });
+
+test('legendaria faltante: se da una a quien no tiene', R => {
+  const ms = [{ id: 'n1', cat: 'A', active: true, mult: 1 }, { id: 'L1', cat: 'Legendaria', active: true, mult: 3 }, { id: 'L2', cat: 'Legendaria', active: true, mult: 2 }, { id: 'L3', cat: 'Legendaria', active: false, mult: 2 }];
+  const otros = [{ id: 'b', table: 'M1', missions: ['n1', 'L1'] }];
+  igual(R.espLegendariaFaltante_({ id: 'a', table: 'M1', missions: ['n1'] }, otros, ms, () => 0.5), 'L2'); // evita la de su mesa
+  igual(R.espLegendariaFaltante_({ id: 'a', table: 'M1', missions: ['n1', 'L2'] }, otros, ms, () => 0.5), ''); // ya tiene
+  igual(R.espLegendariaFaltante_({ id: 'a', table: 'M1', missions: ['n1'] }, otros, ms.filter(m => m.mult == 1), () => 0.5), ''); // no hay legendarias
+  igual(R.espLegendariaFaltante_({ id: 'a', table: 'M9', missions: ['n1'] }, [{ id: 'b', table: 'M1', missions: ['L1', 'L2'] }, { id: 'c', table: 'M2', missions: ['L1'] }], ms, () => 0.5), 'L2'); // la menos repartida
+});
+test('tasa 1: todo agente nuevo recibe legendaria', R => {
+  const ms = [{ id: 'n1', cat: 'A', active: true, mult: 1 }, { id: 'n2', cat: 'B', active: true, mult: 1 }, { id: 'L1', cat: 'Legendaria', active: true, mult: 3 }];
+  for (let i = 0; i < 20; i++) ok(R.espAsignarPuro_([], ms, 'M', 2, 1, Math.random).indexOf('L1') >= 0, 'sin legendaria con tasa 1');
+});

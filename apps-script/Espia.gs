@@ -37,7 +37,7 @@ var ESP_CONFIG_INICIAL = {
   spyShowNames: 'si',       // mostrar el nombre del agente en la pantalla
   spyWalkins: 'si',         // permitir entrar con nombre si no aparece en la lista
   spyBonus: '20',           // puntos extra por completar todas
-  spyLegendRate: '0.3',     // probabilidad (0 a 1) de que un agente nuevo reciba además una misión legendaria
+  spyLegendRate: '1',       // probabilidad (0 a 1) de que un agente reciba además una misión legendaria (1 = todos)
   spyPointsMode: 'instante', // instante = la foto suma al subirla; aprobar = suma cuando los novios la aprueban
   spyTitle: 'Misión: alto secreto',
   spyIntro: 'Agente: tú, sí, tú. Nadie puede conocer tus misiones. Cúmplelas sin que te cachen y sube aquí tus pruebas.',
@@ -316,13 +316,14 @@ function espEntrar_(p) {
     }
     return { ok: true, ag: ag };
   });
-  return r && r.ok ? espEstado_(r.ag, cfg) : r;
+  if (!r || !r.ok) return r;
+  return espEstado_(espConLegendaria_(r.ag) || r.ag);
 }
 
 // Reparte misiones (ver espAsignarPuro_); la probabilidad de legendaria viene de los ajustes.
 function espAsignar_(agentes, mesa, n, cfg) {
   var tasa = parseFloat((cfg || espConfig_()).spyLegendRate);
-  if (isNaN(tasa)) tasa = 0.3;
+  if (isNaN(tasa)) tasa = 1;
   return espAsignarPuro_(agentes, espMisiones_(), mesa, n, tasa, Math.random);
 }
 
@@ -444,10 +445,34 @@ function espAsignarPuro_(agentes, misiones, mesa, n, tasaLeyenda, rnd) {
     cats.forEach(function (c) { if (elegidas.length < n && porCat[c].length) elegidas.push(porCat[c].shift().id); });
   }
   if (quiereLeyenda) {
-    var legendarias = activas.filter(function (m) { return !espEsNormal_(m); }).sort(porCosto);
-    if (legendarias.length) elegidas.push(legendarias[0].id);
+    var leyenda = espLegendariaFaltante_({ table: mesa, missions: elegidas }, agentes, activas, rnd);
+    if (leyenda) elegidas.push(leyenda);
   }
   return elegidas;
+}
+
+// La legendaria que le toca a un agente que todavía no tiene una ('' si ya tiene o no hay activas):
+// la que nadie de su mesa tenga y, entre esas, la menos repartida.
+function espLegendariaFaltante_(agente, agentes, misiones, rnd) {
+  rnd = rnd || Math.random;
+  var porId = {};
+  misiones.forEach(function (m) { porId[m.id] = m; });
+  var tiene = (agente.missions || []).some(function (id) { return porId[id] && !espEsNormal_(porId[id]); });
+  if (tiene) return '';
+  var enMesa = {}, total = {};
+  agentes.forEach(function (a) {
+    if (a.id && a.id === agente.id) return;
+    (a.missions || []).forEach(function (id) {
+      total[id] = (total[id] || 0) + 1;
+      if (agente.table && a.table === agente.table) enMesa[id] = (enMesa[id] || 0) + 1;
+    });
+  });
+  var candidatas = misiones.filter(function (m) { return m.active && !espEsNormal_(m); }).map(function (m) {
+    return { id: m.id, costo: (enMesa[m.id] || 0) * 1000 + (total[m.id] || 0) + rnd() };
+  });
+  if (!candidatas.length) return '';
+  candidatas.sort(function (a, b) { return a.costo - b.costo; });
+  return candidatas[0].id;
 }
 
 function espPrimerNombre_(n) { return String(n || '').trim().split(/\s+/)[0] || 'Agente'; }
@@ -857,7 +882,27 @@ function espEstado_(ag, cfg) {
 function espYo_(p) {
   var ag = espAgenteValido_(p);
   if (!ag) return { ok: false, error: 'sesion', message: 'Vuelve a identificarte' };
+  ag = espConLegendaria_(ag) || ag;
   return espEstado_(ag);
+}
+
+// Con la probabilidad de legendaria al 100 %, a quien entró antes sin legendaria se le agrega una.
+// Solo escribe si de verdad le falta (una vez por agente).
+function espConLegendaria_(ag) {
+  var tasa = parseFloat(espConfig_().spyLegendRate);
+  if (!(tasa >= 1)) return null;
+  if (!espLegendariaFaltante_(ag, espAgentes_(), espMisiones_(), Math.random)) return null;
+  var r = espBloqueo_(function () {
+    var agentes = espAgentes_();
+    var yo = agentes.filter(function (a) { return a.id === ag.id; })[0];
+    if (!yo) return { ok: false };
+    var id = espLegendariaFaltante_(yo, agentes, espMisiones_(), Math.random);
+    if (!id) return { ok: true, ag: yo };
+    yo.missions = yo.missions.concat([id]);
+    espHoja_(ESP_AGENTES, ESP_COL_AGENTES).getRange(yo.row, 4).setNumberFormat('@').setValue(yo.missions.join(','));
+    return { ok: true, ag: yo };
+  });
+  return r && r.ok ? r.ag : null;
 }
 
 function espUrl_(fileId, w) { return fileId ? 'https://lh3.googleusercontent.com/d/' + fileId + '=w' + (w || 1600) : ''; }

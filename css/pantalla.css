@@ -41,7 +41,8 @@
 /* ---------- A · Reporte entrante ---------- */
 .a .center { position: absolute; inset: 0 0 12cqh; display: grid; place-items: center; }
 .a .frame { transform: rotate(-.8deg); animation: a-ph .9s cubic-bezier(.2, .7, .2, 1) both; }
-.a .sello { position: absolute; right: -3cqw; top: 6cqh; font-family: var(--type); font-size: clamp(30px, 7cqh, 84px); letter-spacing: .16em; color: var(--red); border: .55cqh solid var(--red); border-radius: 10px; padding: .3em .55em .2em; background: rgba(243, 235, 220, .86); transform: rotate(-9deg); box-shadow: 0 10px 30px -14px rgba(0, 0, 0, .6); animation: a-stamp .5s cubic-bezier(.16, 1, .3, 1) 1.7s both; }
+.a .sello { position: absolute; right: -7cqh; bottom: -7cqh; width: clamp(80px, 16cqh, 190px); aspect-ratio: 1; border-radius: 50%; color: var(--red); background: rgba(243, 235, 220, .92); font-family: var(--type); transform: rotate(-12deg); box-shadow: 0 10px 30px -14px rgba(0, 0, 0, .6); animation: a-stamp .5s cubic-bezier(.16, 1, .3, 1) 1.7s both; }
+.a .sello svg { display: block; width: 100%; height: 100%; }
 .a .card { position: absolute; left: 3cqw; bottom: 5cqh; animation: a-card .8s cubic-bezier(.2, .8, .2, 1) .9s both; }
 @keyframes a-ph { from { opacity: 0; transform: translateY(2cqh) scale(.96) rotate(-.8deg); } }
 @keyframes a-card { from { opacity: 0; transform: translateX(-120%); } }

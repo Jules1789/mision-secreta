@@ -69,7 +69,7 @@
   /*  Modo demostración: imita al servidor dentro de este navegador     */
   /* ---------------------------------------------------------------- */
   const CFG0 = {
-    spyOpen: 'si', spyReveal: 'no', spyPerAgent: '5', spyShowRanking: 'si', spyShowNames: 'si', spyWalkins: 'si', spyBonus: '20', spyLegendRate: '0.3', spyPointsMode: 'instante',
+    spyOpen: 'si', spyReveal: 'no', spyPerAgent: '5', spyShowRanking: 'si', spyShowNames: 'si', spyWalkins: 'si', spyBonus: '20', spyLegendRate: '1', spyPointsMode: 'instante',
     spyTitle: 'Misión: alto secreto',
     spyIntro: 'Agente: tú, sí, tú. Nadie puede conocer tus misiones. Cúmplelas sin que te cachen y sube aquí tus pruebas.',
     spyPrize: 'El cuartel general (los novios) sabrá recompensar al mejor agente.',
@@ -110,7 +110,15 @@
     // El reparto es el mismo de Espia.gs (espAsignarPuro_); solo cambia de dónde sale la probabilidad de legendaria.
     assign(s, table, n) {
       const tasa = parseFloat(s.config.spyLegendRate);
-      return this.R.espAsignarPuro_(s.agents, s.missions, table, n, isNaN(tasa) ? 0.3 : tasa, Math.random);
+      return this.R.espAsignarPuro_(s.agents, s.missions, table, n, isNaN(tasa) ? 1 : tasa, Math.random);
+    },
+    // Con la legendaria al 100 %, a quien entró antes sin legendaria se le agrega una (igual que Espia.gs)
+    conLegendaria(s, a) {
+      if (!(parseFloat(s.config.spyLegendRate) >= 1)) return false;
+      const id = this.R.espLegendariaFaltante_(a, s.agents, s.missions, Math.random);
+      if (!id) return false;
+      a.missions = a.missions.concat([id]);
+      return true;
     },
     // Alias de todos los agentes menos el indicado
     aliases(s, exceptoId) { return s.agents.filter((x) => x.id !== exceptoId && x.alias).map((x) => x.alias); },
@@ -186,9 +194,10 @@
           let a = s.agents.find((x) => x.id === id);
           if (!a) { a = { id, name, table, missions: this.assign(s, table, parseInt(cfg.spyPerAgent, 10) || 5), token: uid() + uid(), created: new Date().toISOString(), seen: new Date().toISOString() }; s.agents.push(a); }
           else a.name = name;
+          this.conLegendaria(s, a);
           save(); return this.state(s, a);
         }
-        case 'spy_me': { const a = agent(); return a ? this.state(s, a) : { ok: false, error: 'sesion' }; }
+        case 'spy_me': { const a = agent(); if (!a) return { ok: false, error: 'sesion' }; if (this.conLegendaria(s, a)) save(); return this.state(s, a); }
         case 'spy_upload': {
           if (!si(cfg.spyOpen)) return { ok: false, error: 'El cuartel general ya cerró la entrega de pruebas.' };
           const a = agent(); if (!a) return { ok: false, error: 'sesion' };

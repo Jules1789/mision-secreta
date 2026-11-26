@@ -83,12 +83,20 @@
 
   function foto(p) { return '<div class="frame"><img src="' + esc(p.url) + '" alt="Prueba del agente ' + esc(p.alias || 'secreto') + '"></div>'; }
 
+  // Sello redondo de goma (esquina inferior derecha, casi todo fuera de la foto)
+  const SELLO = '<div class="sello" aria-hidden="true"><svg viewBox="0 0 120 120">' +
+    '<defs><path id="selloArco" d="M60 60 m-41 0 a41 41 0 1 1 82 0 a41 41 0 1 1 -82 0"/></defs>' +
+    '<circle cx="60" cy="60" r="55" fill="none" stroke="currentColor" stroke-width="5"/>' +
+    '<circle cx="60" cy="60" r="31" fill="none" stroke="currentColor" stroke-width="2.5"/>' +
+    '<text font-size="15" letter-spacing="3" fill="currentColor"><textPath href="#selloArco">EVIDENCIA · EVIDENCIA ·</textPath></text>' +
+    '<text x="60" y="68" text-anchor="middle" font-size="24" fill="currentColor">★</text></svg></div>';
+
   function armar(p, m) {
     const s = document.createElement('div');
     s.className = 'slide ' + m;
     let h = '<div class="bg"></div>';
     if (m === 'a') {
-      h += '<div class="center"><div style="position:relative">' + foto(p) + '<div class="sello" aria-hidden="true">EVIDENCIA</div></div></div>' + tarjeta(p, true);
+      h += '<div class="center"><div style="position:relative">' + foto(p) + SELLO + '</div></div>' + tarjeta(p, true);
     } else if (m === 'b') {
       const alias = ('Agente ' + (p.alias || 'secreto')).toUpperCase();
       h += '<div class="folder"><div class="inside">' +
